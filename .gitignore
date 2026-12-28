@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+*.log
+
+# Секреты и локальные данные — не коммитить
+.max-token
+.max-ca.pem
+.kodik-key
+.env
+.max-state.json
+заявки.jsonl
+переписка.jsonl
