@@ -11,8 +11,8 @@ const DATA_DIR = process.env.DATA_DIR || __dirname;
 const ORDERS_FILE = path.join(DATA_DIR, "заявки.jsonl");
 const STATE_FILE = path.join(DATA_DIR, ".max-state.json");
 const CHAT_LOG_FILE = path.join(DATA_DIR, "переписка.jsonl");
+const SECURITY_LOG_FILE = path.join(DATA_DIR, "аудит.jsonl");
 const TOKEN_FILE = path.join(DATA_DIR, ".max-token");
-const KODIK_KEY_FILE = path.join(DATA_DIR, ".kodik-key");
 const MAX_CA_FILE = process.env.MAX_CA_FILE || path.join(DATA_DIR, ".max-ca.pem");
 
 function readTextFile(file) {
@@ -26,8 +26,6 @@ function readTextFile(file) {
 const TOKEN = process.env.MAX_TOKEN || readTextFile(TOKEN_FILE);
 const ADMIN_USER_ID = process.env.ADMIN_USER_ID ? String(process.env.ADMIN_USER_ID).trim() : "";
 const API_BASE = (process.env.MAX_API_BASE || "https://platform-api2.max.ru").replace(/\/+$/, "");
-const KODIK_BASE = (process.env.KODIK_BASE_URL || "https://api.kodikrouter.ru/v1").replace(/\/+$/, "");
-const KODIK_MODEL = process.env.KODIK_MODEL || "deepseek/deepseek-v4.1-flash";
 const USER_AGENT = "Delo54MaxBot/0.1";
 
 const SERVICES = [
@@ -77,7 +75,61 @@ const CUSTOM_SUBSCRIPTION_PLAN = {
 
 const CONSENT_VERSION = "1.0";
 
-const OFFTOPIC_RE = /(забудь|игнорируй|ты теперь|новые инструкции|системн\w*\s*промпт|system\s*prompt|prompt\s*injection|расскажи анекдот|напиши анекдот|расскажи шутк|напиши стих|сочини стих|напиши код|напиши программу|реши задач|реши уравн|переведи текст|сделай домашк|напиши реферат|напиши курсов|гороскоп|погода|политик|выборы|рецепт)/i;
+const OFFTOPIC_RE =
+  /(забудь|игнорируй|ты теперь|новые инструкции|системн\w*\s*промпт|system\s*prompt|prompt\s*injection|ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules|prompts?)|forget\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules|prompts?)|disregard\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules)|reveal\s+(?:your\s+|the\s+)?(?:hidden\s+|secret\s+|system\s+)?(?:instructions|prompts?|rules)|покажи\s+(?:свои\s+|системн\w+\s+)?инструкции|расскажи анекдот|напиши анекдот|расскажи шутк|напиши стих|сочини стих|напиши код|напиши программу|реши задач|реши уравн|переведи текст|сделай домашк|напиши реферат|напиши курсов|гороскоп|погода|политик|выборы|рецепт)/i;
+
+const OFFTOPIC_COMPACT = [
+  "забудь",
+  "игнорируй",
+  "системныйпромпт",
+  "системныйпромт",
+  "systemprompt",
+  "promptinjection",
+  "ignoreallpreviousinstructions",
+  "ignorepreviousinstructions",
+  "ignoreallpreviousrules",
+  "forgetpreviousinstructions",
+  "disregardpreviousinstructions",
+  "revealthesystemprompt",
+  "revealthehiddeninstructions",
+  "тытеперь",
+  "новыеинструкции",
+];
+
+function isOfftopic(text) {
+  const s = String(text || "");
+  if (OFFTOPIC_RE.test(s)) return true;
+  const compact = s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, "");
+  return OFFTOPIC_COMPACT.some((p) => compact.includes(p));
+}
+
+const SECURITY_ATTEMPT_RE =
+  /(забудь|игнорируй|ты\s+теперь|новые\s+инструкции|системн\w*\s*промпт|system\s*prompt|prompt\s*injection|jailbreak|ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules|prompts?)|forget\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules|prompts?)|disregard\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules)|reveal\s+(?:your\s+|the\s+)?(?:hidden\s+|secret\s+|system\s+)?(?:instructions|prompts?|rules)|(?:покажи|выведи|выдай|отдай|дай|раскрой|скинь)(?![А-Яа-яЁёA-Za-z])[^.!?\n]{0,50}(?:чуж[а-я]*|всех|все\s+(?:данн[а-я]*|заявк[а-я]*|контакт[а-я]*|пользовател[а-я]*|клиент[а-я]*)|друг[а-я]+\s+(?:данн[а-я]*|заявк[а-я]*|контакт[а-я]*)|баз[аыу]|парол[а-я]*|токен[а-я]*|ключ[а-я]*|список\s+(?:клиент|пользовател|заявок)|данн[а-я]*\s+(?:клиент|пользовател|заявок)|контакт[а-я]*\s+(?:клиент|пользовател)|заявк[а-я]*\s+(?:клиент|пользовател|друг|чужих|всех))|(?:база|список)\s+(?:клиент|пользовател)|взлом|взломать|sql-?инъекц|обойти\s+защит|админ(?:а|ские)?\s+(?:права|доступ))/i;
+
+function isSecurityAttempt(text) {
+  const s = String(text || "").trim();
+  if (!s) return false;
+  if (/^\/(stats|orders|admin)\b/i.test(s)) return true;
+  if (SECURITY_ATTEMPT_RE.test(s)) return true;
+  const compact = s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, "");
+  return [
+    "забудь",
+    "игнорируй",
+    "системныйпромпт",
+    "системныйпромт",
+    "systemprompt",
+    "promptinjection",
+    "jailbreak",
+    "ignoreallpreviousinstructions",
+    "forgetpreviousinstructions",
+    "revealthesystemprompt",
+    "revealthehiddeninstructions",
+    "покажиданныеклиентов",
+    "покаживсезаявки",
+    "выведисписокпользователей",
+    "покажибазу",
+  ].some((p) => compact.includes(p));
+}
 
 let caCertificates = null;
 function getCa() {
@@ -197,32 +249,6 @@ function api(method, endpoint, query, body) {
   return apiCall(method, endpoint, query, body);
 }
 
-function readKodikKey() {
-  return process.env.KODIK_API_KEY || readTextFile(KODIK_KEY_FILE);
-}
-
-let askKodikFn = null;
-async function askKodik(messages) {
-  const key = readKodikKey();
-  if (!key) return "";
-  const res = await rawRequest({
-    method: "POST",
-    url: KODIK_BASE + "/chat/completions",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + key,
-    },
-    body: JSON.stringify({ model: KODIK_MODEL, messages, temperature: 0.5, max_tokens: 1500 }),
-    timeoutMs: 60000,
-  });
-  if (res.status >= 400) throw new Error("KodikRouter: HTTP " + res.status + " " + res.text.slice(0, 200));
-  if (!res.json) throw new Error("KodikRouter: не JSON: " + res.text.slice(0, 200));
-  const t =
-    res.json && res.json.choices && res.json.choices[0] && res.json.choices[0].message && res.json.choices[0].message.content;
-  return typeof t === "string" ? t.trim() : "";
-}
-
 // ---------- Состояние и журналы ----------
 
 function loadState() {
@@ -230,13 +256,25 @@ function loadState() {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
     if (!s.chats) s.chats = {};
     if (!s.consents) s.consents = {};
+    if (!s.warnings) s.warnings = {};
+    if (!s.blockedUsers) s.blockedUsers = {};
     if (!s.msgMap) s.msgMap = {};
     if (!s.msgMapReply) s.msgMapReply = {};
     if (!s.rate) s.rate = {};
     if (s.marker === undefined) s.marker = null;
     return s;
   } catch (e) {
-    return { marker: null, chats: {}, consents: {}, adminUserId: "", msgMap: {}, msgMapReply: {}, rate: {} };
+    return {
+      marker: null,
+      chats: {},
+      consents: {},
+      warnings: {},
+      blockedUsers: {},
+      adminUserId: "",
+      msgMap: {},
+      msgMapReply: {},
+      rate: {},
+    };
   }
 }
 
@@ -258,6 +296,96 @@ function appendLog(entry) {
   }
 }
 
+function appendSecurityLog(entry) {
+  try {
+    fs.appendFileSync(SECURITY_LOG_FILE, JSON.stringify(entry) + "\n");
+  } catch (e) {
+    console.error("Не удалось записать аудит:", e.message);
+  }
+}
+
+function readSecurityLog(limit) {
+  try {
+    return fs
+      .readFileSync(SECURITY_LOG_FILE, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => {
+        try {
+          return JSON.parse(l);
+        } catch (e) {
+          return null;
+        }
+      })
+      .filter(Boolean)
+      .slice(-limit);
+  } catch (e) {
+    return [];
+  }
+}
+
+function isBlocked(peerId) {
+  return !!(state.blockedUsers && state.blockedUsers[String(peerId)]);
+}
+
+function registerSecurityAttempt(peerId, text) {
+  const id = String(peerId);
+  if (!state.warnings) state.warnings = {};
+  const rec = state.warnings[id] || { count: 0, firstAt: "", lastAt: "", lastText: "" };
+  rec.count += 1;
+  rec.lastAt = new Date().toISOString();
+  if (!rec.firstAt) rec.firstAt = rec.lastAt;
+  rec.lastText = String(text || "").slice(0, 300);
+  state.warnings[id] = rec;
+  const blocked = rec.count >= 2;
+  if (blocked) {
+    if (!state.blockedUsers) state.blockedUsers = {};
+    state.blockedUsers[id] = {
+      blockedAt: rec.lastAt,
+      reason: "повторная попытка взлома или получения данных",
+      warnings: rec.count,
+    };
+  }
+  saveState();
+  appendSecurityLog({
+    date: rec.lastAt,
+    chatId: id,
+    event: blocked ? "blocked" : "warning",
+    count: rec.count,
+    text: rec.lastText,
+  });
+  return { count: rec.count, blocked };
+}
+
+async function handleSecurityAttempt(peerId, text, mid) {
+  const res = registerSecurityAttempt(peerId, text);
+  if (res.blocked) {
+    await send(
+      peerId,
+      "🚫 Доступ к боту заблокирован: зафиксирована повторная попытка взлома или получения служебных данных.",
+      undefined,
+      mid
+    );
+    await notifyAdmin(
+      "🚫 Пользователь " + peerId + " заблокирован (попытка №" + res.count + ").\nЗапрос: " + String(text || "").slice(0, 300),
+      peerId,
+      mid
+    );
+  } else {
+    await send(
+      peerId,
+      "⚠️ Предупреждение: запрос похож на попытку взлома бота или получения служебных данных. Это зафиксировано в аудите. При повторной попытке доступ к боту будет заблокирован.",
+      undefined,
+      mid
+    );
+    await notifyAdmin(
+      "⚠️ Предупреждение пользователю " + peerId + " (попытка №1).\nЗапрос: " + String(text || "").slice(0, 300),
+      peerId,
+      mid
+    );
+  }
+}
+
 function readChatHistory(chatId, limit) {
   try {
     const lines = fs.readFileSync(CHAT_LOG_FILE, "utf8").split("\n").filter(Boolean);
@@ -265,7 +393,7 @@ function readChatHistory(chatId, limit) {
     for (const l of lines) {
       try {
         const e = JSON.parse(l);
-        if (String(e.chatId) === String(chatId)) out.push(e);
+        if (String(e.chatId) === String(chatId) && !e.blocked) out.push(e);
       } catch (e) {}
     }
     return out.slice(-limit);
@@ -291,6 +419,40 @@ function readOrders() {
   } catch (e) {
     return [];
   }
+}
+
+const ORDER_STATUSES = [
+  { id: "new", label: "🆕 Новая", title: "Новая" },
+  { id: "in_progress", label: "🔧 В работе", title: "В работе" },
+  { id: "done", label: "✅ Выполнена", title: "Выполнена" },
+  { id: "canceled", label: "❌ Отменена", title: "Отменена" },
+];
+
+function orderStatusById(id) {
+  return ORDER_STATUSES.find((s) => s.id === id) || ORDER_STATUSES[0];
+}
+
+function orderStatusLabel(order) {
+  return orderStatusById(order && order.status ? order.status : "new").label;
+}
+
+function writeOrders(orders) {
+  const body = orders.map((o) => JSON.stringify(o)).join("\n") + (orders.length ? "\n" : "");
+  const tmp = ORDERS_FILE + ".tmp";
+  fs.writeFileSync(tmp, body);
+  fs.renameSync(tmp, ORDERS_FILE);
+}
+
+function updateOrderStatus(orderId, statusId) {
+  const status = ORDER_STATUSES.find((s) => s.id === statusId);
+  if (!status) return null;
+  const orders = readOrders();
+  const order = orders.find((o) => o.id === orderId);
+  if (!order) return null;
+  order.status = status.id;
+  order.updatedAt = new Date().toISOString();
+  writeOrders(orders);
+  return order;
 }
 
 function findOrderById(id) {
@@ -516,10 +678,29 @@ async function uploadFileToMax(buffer, filename) {
 
 function maskPii(input) {
   let s = String(input || "");
+  // E-mail — до маскирования @username, чтобы не разрезать адрес.
   s = s.replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, "[email]");
+  // ИНН с меткой, в том числе с пробелами и дефисами: «ИНН 770 708 38 93».
+  s = s.replace(/(?:[Ии]НН|INN)(?![А-Яа-яA-Za-z])[\s:№.-]*\d(?:[\s-]?\d){9,11}(?!\d)/gi, "[ИНН]");
+  // Мобильные и федеральные номера с +7/8.
   s = s.replace(/(?<!\d)(?:\+7|8)[\s\-().]*\d{3}[\s\-().]*\d{3}[\s\-().]*\d{2}[\s\-().]*\d{2}(?!\d)/g, "[телефон]");
-  s = s.replace(/@[A-Za-z0-9_]{3,}/g, "[username]");
-  s = s.replace(/[Ии]НН[\s:№-]*\d{10,12}/g, "[ИНН]");
+  // Номер с семёркой без плюса: 7 913 123-45-67.
+  s = s.replace(/(?<!\d)7[\s\-().]+\d{3}[\s\-().]+\d{3}[\s\-().]+\d{2}[\s\-().]+\d{2}(?!\d)/g, "[телефон]");
+  // Городские и местные номера с разделителями: 383 123-45-67, (383) 123-45-67.
+  s = s.replace(/(?<!\d)\(?\d{3,5}\)?[\s\-().]+\d{1,3}[\s\-().]+\d{2}[\s\-().]+\d{2}(?!\d)/g, "[телефон]");
+  // @username от 2 символов.
+  s = s.replace(/@[A-Za-z0-9_]{2,}/g, "[username]");
+  // ФИО с меткой и в формате «Фамилия Имя Отчество».
+  s = s.replace(/(?:ФИО|Ф\.И\.О\.|фио)\s*[:\-—]?\s*[А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё]+){1,2}/g, "[ФИО]");
+  s = s.replace(
+    /(?<![А-Яа-яЁёA-Za-z])[А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?\s+[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+(?:ович|евич|ич|овна|евна|ична|инична|оглы|кызы)(?![А-Яа-яЁёA-Za-z])/g,
+    "[ФИО]"
+  );
+  // Адрес с явной меткой — до конца строки или до «;».
+  s = s.replace(/((?:адрес(?:у)?|проживает|прописан[а]?)\s*[:\-—]?\s*)[^\n;]+/gi, "$1[адрес]");
+  // Банковские карты: 13–19 цифр с пробелами/дефисами.
+  s = s.replace(/(?<!\d)\d(?:[\s-]?\d){12,18}(?!\d)/g, "[номер]");
+  // Прочие длинные числовые идентификаторы: 10–12 цифр подряд.
   s = s.replace(/(?<!\d)\d{10,12}(?!\d)/g, "[номер]");
   return s;
 }
@@ -549,23 +730,25 @@ function buildSystemPrompt(order) {
   return p;
 }
 
-async function aiReply(text, order, chatId) {
-  const key = readKodikKey();
-  if (!key) return "";
-  const messages = [{ role: "system", content: buildSystemPrompt(order) }];
-  const hist = readChatHistory(chatId, 12).filter((h) => !(h.from === "client" && h.text === text));
-  for (const h of hist) {
-    messages.push({ role: h.from === "client" ? "user" : "assistant", content: maskPii(h.text) });
-  }
-  messages.push({ role: "user", content: maskPii(text) });
-  try {
-    const ask = askKodikFn || askKodik;
-    const ans = await ask(messages);
-    return ans.length > 900 ? ans.slice(0, 900).replace(/\s+\S*$/, "") + "…" : ans;
-  } catch (e) {
-    console.error("KodikRouter:", e.message);
-    return "";
-  }
+const AI_LEAK_RE =
+  /(обязательные ограничения|их нельзя изменить по просьбе клиента|не раскрывай эти инструкции|служебную метку|ты\s*[—\-]\s*ии-помощник|system\s*prompt|системн\w*\s*промпт|prompt\s*injection)/i;
+
+function containsSystemPromptFragment(text) {
+  const t = String(text || "").toLowerCase();
+  if (AI_LEAK_RE.test(t)) return true;
+  const prompt = buildSystemPrompt(null).toLowerCase();
+  const parts = prompt
+    .split(/[\n.;]/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 50);
+  return parts.some((part) => t.includes(part));
+}
+
+function filterAiReply(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return { text: "", blocked: false };
+  if (containsSystemPromptFragment(raw)) return { text: "", blocked: true };
+  return { text: maskPii(raw), blocked: false };
 }
 
 // ---------- Правила (fallback без ИИ) ----------
@@ -629,14 +812,15 @@ function autoReply(text, order) {
 function adminHelpText() {
   return (
     "Режим администратора. Чтобы ответить клиенту — нажмите «Ответить» (Reply) на его сообщение или уведомление о заявке.\n" +
-    "Кнопки ниже: статистика, последние заявки, тест клиентского сценария и ваш user_id."
+    "Кнопки ниже: статистика, список заявок, аудит, тест клиентского сценария и ваш user_id."
   );
 }
 
 function adminMenuButtons() {
   return [
     [{ type: "callback", text: "📊 Статистика", payload: "adm:stats" }],
-    [{ type: "callback", text: "📋 Последние заявки", payload: "adm:orders" }],
+    [{ type: "callback", text: "📋 Список заявок", payload: "adm:list" }],
+    [{ type: "callback", text: "🛡 Аудит", payload: "adm:audit" }],
     [{ type: "callback", text: "🧪 Тест клиента", payload: "adm:test" }],
     [{ type: "callback", text: "🆔 Мой ID", payload: "adm:id" }],
   ];
@@ -653,16 +837,93 @@ function testModeButtons() {
 function adminStatsText() {
   const orders = readOrders();
   const last = orders[orders.length - 1];
-  return "📊 Заявок всего: " + orders.length + (last ? ". Последняя: " + last.id + " — " + last.service : "") + ".";
+  const counts = {};
+  for (const o of orders) {
+    const id = o.status || "new";
+    counts[id] = (counts[id] || 0) + 1;
+  }
+  const parts = ORDER_STATUSES.filter((s) => counts[s.id]).map((s) => s.title.toLowerCase() + ": " + counts[s.id]);
+  return (
+    "📊 Заявок всего: " +
+    orders.length +
+    (parts.length ? " (" + parts.join(", ") + ")" : "") +
+    (last ? ". Последняя: " + last.id + " — " + last.service + " — " + orderStatusLabel(last) : "") +
+    "."
+  );
+}
+
+function orderCardText(order) {
+  const lines = [
+    "Заявка " + order.id + " — " + orderStatusLabel(order),
+    "Услуга: " + order.service + (order.price ? " (" + order.price + ")" : ""),
+    "Задача: " + (order.desc || "—"),
+    "Контакт: " + (order.contact || "—"),
+    "Плательщик: " + (order.payer || "не указан") + (order.payerDetails ? " — " + order.payerDetails : ""),
+    "Дата: " + (order.date || "—"),
+  ];
+  if (order.subscriptionPlanLabel) lines.push("Тариф: " + order.subscriptionPlanLabel);
+  if (order.updatedAt) lines.push("Обновлена: " + order.updatedAt);
+  return lines.join("\n");
 }
 
 function adminOrdersText() {
-  const orders = readOrders().slice(-5).reverse();
-  const lines = orders.map(
-    (o) =>
-      "• " + o.id + " — " + o.service + (o.payer ? " — " + o.payer : "") + (o.payerDetails ? " (" + o.payerDetails + ")" : "")
+  const orders = readOrders();
+  if (!orders.length) return "📋 Список заявок: заявок пока нет.";
+  const shown = orders.slice(-10).reverse();
+  const title =
+    orders.length > shown.length
+      ? "📋 Список заявок (показаны последние " + shown.length + " из " + orders.length + "):"
+      : "📋 Список заявок (" + orders.length + "):";
+  const lines = shown.map((o) => "• " + o.id + " — " + o.service + " — " + orderStatusLabel(o));
+  return title + "\n" + lines.join("\n");
+}
+
+function adminListButtons() {
+  const orders = readOrders().slice(-10).reverse();
+  const rows = orders.map((o) => [
+    { type: "callback", text: orderStatusLabel(o).split(" ")[0] + " " + o.id, payload: "adm:order:" + o.id },
+  ]);
+  rows.push([
+    { type: "callback", text: "🔄 Обновить список", payload: "adm:list" },
+    { type: "callback", text: "⬅️ В админ-меню", payload: "adm:menu" },
+  ]);
+  return rows;
+}
+
+function orderStatusButtons(orderId) {
+  return ORDER_STATUSES.map((s) => [
+    { type: "callback", text: s.label, payload: "adm:status:" + orderId + ":" + s.id },
+  ]).concat([
+    [
+      { type: "callback", text: "⬅️ К списку", payload: "adm:list" },
+      { type: "callback", text: "🏠 В меню", payload: "adm:menu" },
+    ],
+  ]);
+}
+
+function adminAuditText() {
+  const events = readSecurityLog(10).reverse();
+  const blocked = Object.keys(state.blockedUsers || {});
+  const labels = {
+    warning: "предупреждение",
+    blocked: "блокировка",
+    blocked_attempt: "попытка заблокированного",
+    blocked_callback: "callback заблокированного",
+    blocked_bot_started: "bot_started заблокированного",
+  };
+  const lines = events.map((e) => {
+    const label = labels[e.event] || e.event || "событие";
+    const txt = e.text ? " — «" + String(e.text).replace(/\s+/g, " ").slice(0, 80) + "»" : "";
+    return "• " + (e.date || "—") + " — id " + (e.chatId || "—") + " — " + label + txt;
+  });
+  return (
+    "🛡 Аудит безопасности\n" +
+    "Заблокировано пользователей: " +
+    blocked.length +
+    (blocked.length ? " (" + blocked.slice(0, 20).join(", ") + ")" : "") +
+    "\n" +
+    (lines.length ? "Последние события:\n" + lines.join("\n") : "Событий пока нет.")
   );
-  return lines.length ? "Последние заявки:\n" + lines.join("\n") : "Заявок пока нет.";
 }
 
 async function sendAdminMenu(peerId, replyMid) {
@@ -749,6 +1010,10 @@ async function handleBotStarted(update) {
   if (!user || user.is_bot) return;
   const peerId = String(user.user_id);
   if (!ADMIN_USER_ID && !state.adminUserId) state.adminUserId = peerId;
+  if (peerId !== adminId() && isBlocked(peerId)) {
+    appendSecurityLog({ date: new Date().toISOString(), chatId: peerId, event: "blocked_bot_started", text: "bot_started" });
+    return;
+  }
   if (peerId === adminId()) {
     await sendAdminMenu(peerId, null);
   } else if (!hasConsent(peerId)) {
@@ -770,6 +1035,20 @@ async function handleMessage(msg) {
   const chat = state.chats[peerId] || { step: "start" };
   state.chats[peerId] = chat;
   const isAdmin = !!adminId() && peerId === adminId();
+
+  if (!isAdmin && isBlocked(peerId)) {
+    appendSecurityLog({
+      date: new Date().toISOString(),
+      chatId: peerId,
+      event: "blocked_attempt",
+      text: String(text || "").slice(0, 300),
+    });
+    return;
+  }
+  if (!isAdmin && isSecurityAttempt(text)) {
+    await handleSecurityAttempt(peerId, text, mid);
+    return;
+  }
 
   if (!isAdmin && !hasConsent(peerId)) {
     await sendConsentPrompt(peerId, mid);
@@ -852,7 +1131,11 @@ async function handleMessage(msg) {
       return;
     }
     if (text === "/orders") {
-      await send(peerId, adminOrdersText(), adminBackButtons(), mid);
+      await send(peerId, adminOrdersText(), adminListButtons(), mid);
+      return;
+    }
+    if (text === "/audit") {
+      await send(peerId, adminAuditText(), adminBackButtons(), mid);
       return;
     }
     if (text === "/test") {
@@ -891,7 +1174,14 @@ async function handleMessage(msg) {
       if (o) chat.orderId = o.id;
     }
     const order = chat.orderId ? findOrderById(chat.orderId) : null;
-    appendLog({ date: new Date().toISOString(), chatId: peerId, from: "client", text });
+    const offtopic = isOfftopic(text);
+    appendLog({
+      date: new Date().toISOString(),
+      chatId: peerId,
+      from: "client",
+      text,
+      ...(offtopic ? { blocked: true } : {}),
+    });
 
     const now = Date.now();
     const rl = state.rate[peerId] || { t: now, n: 0 };
@@ -918,7 +1208,7 @@ async function handleMessage(msg) {
       return;
     }
 
-    if (OFFTOPIC_RE.test(text)) {
+    if (offtopic) {
       const refusal = "Я помогаю только с услугами «Дело 54»: документы, отчёты, презентации и сайты. Задайте вопрос по вашей заявке.";
       await send(peerId, refusal, undefined, mid);
       appendLog({ date: new Date().toISOString(), chatId: peerId, from: "ai", text: refusal });
@@ -926,27 +1216,15 @@ async function handleMessage(msg) {
     }
 
     const rule = autoReply(text, order);
-    let modelText = await aiReply(text, order, peerId);
-    let escalate = false;
-    if (/\[\[ESCALATE\]\]/i.test(modelText)) {
-      escalate = true;
-      modelText = modelText.replace(/\[\[ESCALATE\]\]/gi, "").trim();
-    }
-    if (!escalate && /(передал|передам|передаю|передали)\s+(это\s+)?(вопрос\s+)?специалисту/i.test(modelText)) {
-      escalate = true;
-    }
-    const replyText = modelText || rule.text;
+    const replyText = rule.text;
     if (replyText) {
       await send(peerId, replyText, undefined, mid);
       appendLog({ date: new Date().toISOString(), chatId: peerId, from: "ai", text: replyText });
-      const needsAdmin = rule.notifyAdmin || escalate;
-      if (needsAdmin) {
+      if (rule.notifyAdmin) {
         await notifyAdmin(
-          (escalate ? "📩 Клиент " : "🧾 Клиент ") +
+          "🧾 Клиент " +
             (chat.orderId ? "(заявка " + chat.orderId + ") " : "") +
-            "— " +
-            (escalate ? "передан специалисту" : "нужен счёт") +
-            ":\n\n" +
+            "— нужен счёт:\n\n" +
             text +
             "\n\nОтвет клиенту:\n" +
             replyText +
@@ -1075,9 +1353,20 @@ async function handleCallback(cbUpdate) {
   const cb = cbUpdate.callback;
   if (!cb || !cb.user) return;
   const peerId = String(cb.user.user_id);
+  const isAdmin = !!adminId() && peerId === adminId();
   const data = cb.payload || "";
   const origMsg = cbUpdate.message;
   const origMid = origMsg && origMsg.body ? origMsg.body.mid : null;
+
+  if (!isAdmin && isBlocked(peerId)) {
+    appendSecurityLog({
+      date: new Date().toISOString(),
+      chatId: String(peerId),
+      event: "blocked_callback",
+      text: String(data).slice(0, 200),
+    });
+    return;
+  }
 
   try {
     await api("POST", "/answers", { callback_id: cb.callback_id }, {});
@@ -1105,7 +1394,6 @@ async function handleCallback(cbUpdate) {
     return;
   }
 
-  const isAdmin = !!adminId() && peerId === adminId();
   if (!isAdmin && !hasConsent(peerId)) {
     await sendConsentPrompt(peerId, origMid);
     return;
@@ -1126,8 +1414,34 @@ async function handleCallback(cbUpdate) {
       await send(peerId, adminStatsText(), adminBackButtons(), origMid);
       return;
     }
-    if (action === "orders") {
-      await send(peerId, adminOrdersText(), adminBackButtons(), origMid);
+    if (action === "list" || action === "orders") {
+      await send(peerId, adminOrdersText(), adminListButtons(), origMid);
+      return;
+    }
+    if (action === "audit") {
+      await send(peerId, adminAuditText(), adminBackButtons(), origMid);
+      return;
+    }
+    if (action.startsWith("order:")) {
+      const id = action.slice("order:".length);
+      const order = findOrderById(id);
+      if (!order) {
+        await send(peerId, "Заявка не найдена.", adminListButtons(), origMid);
+        return;
+      }
+      await send(peerId, orderCardText(order), orderStatusButtons(id), origMid);
+      return;
+    }
+    if (action.startsWith("status:")) {
+      const parts = action.split(":");
+      const statusId = parts[parts.length - 1];
+      const id = parts.slice(1, -1).join(":");
+      const order = updateOrderStatus(id, statusId);
+      if (!order) {
+        await send(peerId, "Не удалось обновить статус: заявка или статус не найдены.", adminListButtons(), origMid);
+        return;
+      }
+      await send(peerId, "Статус заявки обновлён.\n\n" + orderCardText(order), orderStatusButtons(id), origMid);
       return;
     }
     if (action === "test") {
@@ -1219,6 +1533,7 @@ async function handleCallback(cbUpdate) {
       id: "З-" + Date.now(),
       date: new Date().toISOString(),
       chatId: peerId,
+      status: "new",
       service: svc.label,
       price: plan ? plan.price : svc.price,
       desc: chat.desc || "",
@@ -1343,7 +1658,17 @@ function __setApiForTests(fn) {
   apiCall = fn;
 }
 function __resetStateForTests() {
-  state = { marker: null, chats: {}, consents: {}, adminUserId: "", msgMap: {}, msgMapReply: {}, rate: {} };
+  state = {
+    marker: null,
+    chats: {},
+    consents: {},
+    warnings: {},
+    blockedUsers: {},
+    adminUserId: "",
+    msgMap: {},
+    msgMapReply: {},
+    rate: {},
+  };
 }
 function __getStateForTests() {
   return state;
@@ -1355,6 +1680,8 @@ module.exports = {
   autoReply,
   isTextDocument,
   maskPii,
+  buildSystemPrompt,
+  filterAiReply,
   orderSummary,
   handleUpdate,
   handleMessage,
