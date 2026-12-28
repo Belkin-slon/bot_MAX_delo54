@@ -27,14 +27,55 @@ const TOKEN = process.env.MAX_TOKEN || readTextFile(TOKEN_FILE);
 const ADMIN_USER_ID = process.env.ADMIN_USER_ID ? String(process.env.ADMIN_USER_ID).trim() : "";
 const API_BASE = (process.env.MAX_API_BASE || "https://platform-api2.max.ru").replace(/\/+$/, "");
 const USER_AGENT = "Delo54MaxBot/0.1";
+const NSK_OFFSET_MS = 7 * 60 * 60 * 1000;
+const DAILY_AUDIT_HOUR_NSK = 6;
+const DAILY_AUDIT_PAGE_SIZE = 10;
+const SERVICE_SLA_BUSINESS_DAYS = {
+  "Документы и КП": 3,
+  "Управленческий отчёт": 3,
+  "Презентация или КП": 3,
+  "Сайт-визитка": 5,
+  "Абонемент (месяц)": 3,
+  "Другое / под задачу": 3,
+};
 
 const SERVICES = [
-  { id: "docs", label: "Документы и КП", price: "от 3 000 ₽" },
-  { id: "report", label: "Управленческий отчёт", price: "от 5 000 ₽" },
-  { id: "prez", label: "Презентация или КП", price: "от 5 000 ₽" },
-  { id: "site", label: "Сайт-визитка", price: "от 10 000 ₽" },
-  { id: "sub", label: "Абонемент (месяц)", price: "от 12 000 ₽" },
-  { id: "other", label: "Другое / под задачу", price: "по запросу" },
+  {
+    id: "docs",
+    label: "Документы и КП",
+    price: "от 3 000 ₽",
+    about: "договоры, коммерческие предложения, счета, акты и деловые письма под вашу задачу.",
+  },
+  {
+    id: "report",
+    label: "Управленческий отчёт",
+    price: "от 5 000 ₽",
+    about: "управленческий отчёт: доходы и расходы, прибыль, ключевые показатели и выводы.",
+  },
+  {
+    id: "prez",
+    label: "Презентация или КП",
+    price: "от 5 000 ₽",
+    about: "презентация или коммерческое предложение: структура, тексты и оформление до 10 слайдов.",
+  },
+  {
+    id: "site",
+    label: "Сайт-визитка",
+    price: "от 10 000 ₽",
+    about: "сайт-визитка: структура, тексты и базовая сборка страницы.",
+  },
+  {
+    id: "sub",
+    label: "Абонемент (месяц)",
+    price: "от 12 000 ₽",
+    about: "пакет задач на месяц по тарифу («Старт», «Рост» или «Про») с приоритетной очередью и сроком по тарифу.",
+  },
+  {
+    id: "other",
+    label: "Другое / под задачу",
+    price: "по запросу",
+    about: "задача вне типовых услуг — опишите её, оценим состав, срок и стоимость.",
+  },
 ];
 
 const SUBSCRIPTION_PLANS = [
@@ -262,6 +303,7 @@ function loadState() {
     if (!s.msgMapReply) s.msgMapReply = {};
     if (!s.rate) s.rate = {};
     if (s.marker === undefined) s.marker = null;
+    if (s.lastDailyAuditDate === undefined) s.lastDailyAuditDate = "";
     return s;
   } catch (e) {
     return {
@@ -274,6 +316,7 @@ function loadState() {
       msgMap: {},
       msgMapReply: {},
       rate: {},
+      lastDailyAuditDate: "",
     };
   }
 }
@@ -319,6 +362,26 @@ function readSecurityLog(limit) {
       })
       .filter(Boolean)
       .slice(-limit);
+  } catch (e) {
+    return [];
+  }
+}
+
+function readChatLog(limit) {
+  try {
+    const lines = fs
+      .readFileSync(CHAT_LOG_FILE, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => {
+        try {
+          return JSON.parse(l);
+        } catch (e) {
+          return null;
+        }
+      })
+      .filter(Boolean);
+    return limit ? lines.slice(-limit) : lines;
   } catch (e) {
     return [];
   }
@@ -402,7 +465,7 @@ function readChatHistory(chatId, limit) {
   }
 }
 
-function readOrders() {
+function readOrdersRaw() {
   try {
     return fs
       .readFileSync(ORDERS_FILE, "utf8")
@@ -443,6 +506,37 @@ function writeOrders(orders) {
   fs.renameSync(tmp, ORDERS_FILE);
 }
 
+const CANCELED_ORDER_TTL_MS = 60 * 60 * 1000;
+
+function orderCanceledAt(order) {
+  if (!order || order.status !== "canceled") return 0;
+  const iso = order.canceledAt || order.updatedAt || order.date || "";
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : 0;
+}
+
+function cleanupCanceledOrders(now = Date.now()) {
+  try {
+    const orders = readOrdersRaw();
+    const kept = orders.filter((o) => {
+      if (!o || o.status !== "canceled") return true;
+      const t = orderCanceledAt(o);
+      return t > 0 && now - t < CANCELED_ORDER_TTL_MS;
+    });
+    const removed = orders.length - kept.length;
+    if (removed > 0) writeOrders(kept);
+    return removed;
+  } catch (e) {
+    console.error("Очистка отменённых заявок:", e.message);
+    return 0;
+  }
+}
+
+function readOrders() {
+  cleanupCanceledOrders();
+  return readOrdersRaw();
+}
+
 function updateOrderStatus(orderId, statusId) {
   const status = ORDER_STATUSES.find((s) => s.id === statusId);
   if (!status) return null;
@@ -451,6 +545,8 @@ function updateOrderStatus(orderId, statusId) {
   if (!order) return null;
   order.status = status.id;
   order.updatedAt = new Date().toISOString();
+  if (status.id === "canceled") order.canceledAt = order.updatedAt;
+  else delete order.canceledAt;
   writeOrders(orders);
   return order;
 }
@@ -464,6 +560,199 @@ function lastOrderByChat(chatId) {
   return list[list.length - 1] || null;
 }
 
+function updateOrderFields(orderId, patch) {
+  const orders = readOrders();
+  const order = orders.find((o) => o.id === orderId);
+  if (!order) return null;
+  Object.assign(order, patch);
+  writeOrders(orders);
+  return order;
+}
+
+function nskDateParts(now) {
+  const t = now instanceof Date ? now.getTime() : Date.parse(now);
+  const d = new Date((Number.isFinite(t) ? t : Date.now()) + NSK_OFFSET_MS);
+  return {
+    dateStr: d.toISOString().slice(0, 10),
+    hour: d.getUTCHours(),
+    minute: d.getUTCMinutes(),
+  };
+}
+
+function formatNskDateTime(value) {
+  const t = value instanceof Date ? value.getTime() : Date.parse(value || "");
+  if (!Number.isFinite(t)) return "—";
+  const d = new Date(t + NSK_OFFSET_MS);
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    pad(d.getUTCDate()) +
+    "." +
+    pad(d.getUTCMonth() + 1) +
+    "." +
+    d.getUTCFullYear() +
+    " " +
+    pad(d.getUTCHours()) +
+    ":" +
+    pad(d.getUTCMinutes())
+  );
+}
+
+function addBusinessDays(baseDate, days) {
+  const d = new Date(baseDate.getTime());
+  let added = 0;
+  while (added < days) {
+    d.setTime(d.getTime() + 24 * 60 * 60 * 1000);
+    const day = new Date(d.getTime() + NSK_OFFSET_MS).getUTCDay();
+    if (day !== 0 && day !== 6) added += 1;
+  }
+  return d;
+}
+
+function orderIsPriority(order) {
+  if (!order) return false;
+  if (order.priority === "high") return true;
+  if (order.priority === "normal" || order.priority === "low") return false;
+  if (order.subscriptionPlan === "growth" || order.subscriptionPlan === "pro") return true;
+  return /(срочн|приоритет|asap|urgent|сегодня|завтра|24\s*час)/i.test(String(order.desc || ""));
+}
+
+function orderDueAt(order) {
+  if (!order) return null;
+  const explicit = Date.parse(String(order.dueAt || ""));
+  if (Number.isFinite(explicit)) return new Date(explicit);
+  const base = Date.parse(String(order.date || ""));
+  if (!Number.isFinite(base)) return null;
+  const baseDate = new Date(base);
+  if (order.subscriptionPlan) {
+    const plan = subscriptionPlanById(order.subscriptionPlan);
+    const m = plan ? String(plan.term || "").match(/(\d+)/) : null;
+    if (m && Number(m[1]) > 0) return addBusinessDays(baseDate, Number(m[1]));
+  }
+  if (orderIsPriority(order)) return new Date(base + 24 * 60 * 60 * 1000);
+  const days = SERVICE_SLA_BUSINESS_DAYS[order.service] || 3;
+  return addBusinessDays(baseDate, days);
+}
+
+function formatDurationMs(ms) {
+  const totalMinutes = Math.floor(Math.abs(ms) / 60000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return days + " д " + hours + " ч";
+  if (hours > 0) return hours + " ч " + minutes + " мин";
+  return minutes + " мин";
+}
+
+function orderDeadlineLine(order, now = new Date()) {
+  const due = orderDueAt(order);
+  if (!due) return "Срок: не задан";
+  const nowMs = now instanceof Date ? now.getTime() : Date.parse(now);
+  const ref = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const diff = due.getTime() - ref;
+  const dueText = formatNskDateTime(due);
+  if (diff >= 0) return "Срок: " + dueText + " (осталось " + formatDurationMs(diff) + ")";
+  return "Срок: " + dueText + " (⚠️ просрочено на " + formatDurationMs(diff) + ")";
+}
+
+function orderPriorityLabel(order) {
+  return orderIsPriority(order) ? "⭐ Приоритетная" : "Обычная";
+}
+
+function sortOrdersForAudit(orders, now) {
+  return orders.slice().sort((a, b) => {
+    const pa = orderIsPriority(a) ? 0 : 1;
+    const pb = orderIsPriority(b) ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    const da = orderDueAt(a);
+    const db = orderDueAt(b);
+    const ta = da ? da.getTime() : Number.MAX_SAFE_INTEGER;
+    const tb = db ? db.getTime() : Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    return String(a.date || "").localeCompare(String(b.date || ""));
+  });
+}
+
+function auditTaskLine(order, now) {
+  const priority = orderIsPriority(order) ? "⭐ " : "";
+  const contact = String(order.contact || "").replace(/\s+/g, " ").trim();
+  return (
+    priority +
+    order.id +
+    " — " +
+    order.service +
+    (contact ? " — " + contact : "") +
+    " — " +
+    orderDeadlineLine(order, now)
+  );
+}
+
+function auditSectionText(title, orders, now) {
+  if (!orders.length) return title + ": нет.";
+  const shown = orders.slice(0, DAILY_AUDIT_PAGE_SIZE);
+  const lines = shown.map((o, idx) => idx + 1 + ". " + auditTaskLine(o, now));
+  const more =
+    orders.length > shown.length
+      ? "\n…и ещё " + (orders.length - shown.length) + " (показаны первые " + shown.length + ")."
+      : "";
+  return title + " (" + orders.length + "):\n" + lines.join("\n") + more;
+}
+
+function buildDailyAuditReport(now = new Date()) {
+  const nowDate = now instanceof Date ? now : new Date(now);
+  const nowMs = Number.isFinite(nowDate.getTime()) ? nowDate.getTime() : Date.now();
+  const startMs = nowMs - 24 * 60 * 60 * 1000;
+  const orders = readOrders();
+  const active = orders.filter((o) => o && (o.status === "new" || !o.status || o.status === "in_progress"));
+  const inProgress = sortOrdersForAudit(
+    active.filter((o) => o.status === "in_progress"),
+    nowDate
+  );
+  const waiting = sortOrdersForAudit(
+    active.filter((o) => o.status !== "in_progress"),
+    nowDate
+  );
+  const withinWindow = (o, field) => {
+    const t = Date.parse(String(o[field] || o.date || ""));
+    return Number.isFinite(t) && t >= startMs && t <= nowMs;
+  };
+  const createdCount = orders.filter((o) => withinWindow(o, "date")).length;
+  const doneCount = orders.filter((o) => o.status === "done" && withinWindow(o, "updatedAt")).length;
+  const canceledCount = orders.filter((o) => o.status === "canceled" && withinWindow(o, "updatedAt")).length;
+  const nowLabel = formatNskDateTime(nowDate);
+  const startLabel = formatNskDateTime(new Date(startMs));
+  const lines = [
+    "📊 Ежедневный аудит «Дело 54» — " + nowLabel + " (НСК)",
+    "",
+    "За сутки (" + startLabel + " — " + nowLabel + "):",
+    "• новых заявок: " + createdCount,
+    "• выполнено: " + doneCount,
+    "• отменено: " + canceledCount,
+    "• сейчас в работе: " + inProgress.length + ", ожидают обработки: " + waiting.length,
+    "",
+    auditSectionText("🔧 В работе", inProgress, nowDate),
+    "",
+    auditSectionText("🆕 Ожидают обработки", waiting, nowDate),
+    "",
+    "⭐ — приоритетные задачи выше; срок — по дедлайну заявки или типовому сроку услуги.",
+  ];
+  return lines.join("\n");
+}
+
+async function maybeSendDailyAudit(now = new Date()) {
+  const admin = adminId();
+  if (!admin) return false;
+  const nowDate = now instanceof Date ? now : new Date(now);
+  if (!Number.isFinite(nowDate.getTime())) return false;
+  const parts = nskDateParts(nowDate);
+  if (parts.hour < DAILY_AUDIT_HOUR_NSK) return false;
+  if (state.lastDailyAuditDate === parts.dateStr) return false;
+  const res = await send(admin, buildDailyAuditReport(nowDate));
+  if (!res) return false;
+  state.lastDailyAuditDate = parts.dateStr;
+  saveState();
+  return true;
+}
+
 function adminId() {
   return String(ADMIN_USER_ID || state.adminUserId || "");
 }
@@ -474,8 +763,23 @@ function keyboardAttachment(buttons) {
   return { type: "inline_keyboard", payload: { buttons } };
 }
 
+function clientMenuButtonRow() {
+  return [{ type: "callback", text: "📋 Меню", payload: "flow:menu" }];
+}
+
+function clientButtons(buttons) {
+  const base = (buttons || []).filter((row) => Array.isArray(row) && row.length).map((row) => row.slice());
+  const hasMenu = base.some((row) => row.some((b) => b && b.payload === "flow:menu"));
+  if (!hasMenu) base.push(clientMenuButtonRow());
+  return base;
+}
+
 function menuButtons() {
   return SERVICES.map((s) => [{ type: "callback", text: s.label, payload: "svc:" + s.id }]);
+}
+
+function servicesOverviewText() {
+  return SERVICES.map((s) => "• " + s.label + " — " + s.about).join("\n");
 }
 
 function confirmButtons() {
@@ -483,6 +787,10 @@ function confirmButtons() {
     [{ type: "callback", text: "Подтвердить заявку", payload: "confirm" }],
     [{ type: "callback", text: "Отменить", payload: "cancel" }],
   ];
+}
+
+function startOverButtons() {
+  return [[{ type: "callback", text: "Начать заново", payload: "flow:restart" }]];
 }
 
 function payerButtons() {
@@ -543,7 +851,9 @@ function orderSummary(chat) {
 
 async function send(peerId, text, buttons, replyToMid) {
   const payload = { text: String(text == null ? "" : text).slice(0, 4000) };
-  if (buttons && buttons.length) payload.attachments = [keyboardAttachment(buttons)];
+  const isAdminPeer = !!adminId() && String(peerId) === adminId();
+  const effectiveButtons = isAdminPeer ? (buttons || []) : clientButtons(buttons);
+  if (effectiveButtons.length) payload.attachments = [keyboardAttachment(effectiveButtons)];
   if (replyToMid) payload.link = { type: "reply", mid: String(replyToMid) };
   try {
     const res = await api("POST", "/messages", { user_id: peerId }, payload);
@@ -811,8 +1121,13 @@ function autoReply(text, order) {
 
 function adminHelpText() {
   return (
-    "Режим администратора. Чтобы ответить клиенту — нажмите «Ответить» (Reply) на его сообщение или уведомление о заявке.\n" +
-    "Кнопки ниже: статистика, список заявок, аудит, тест клиентского сценария и ваш user_id."
+    "Режим администратора. Чтобы ответить клиенту — нажмите «Ответить» (Reply) на его сообщение или уведомление о заявке.\n\n" +
+    "Пункты меню:\n" +
+    "• 📊 Статистика — число заявок и разбивка по статусам.\n" +
+    "• 📋 Список заявок — выбрать заявку, открыть карточку, переписку и сменить статус.\n" +
+    "• 🛡 Аудит — попытки взлома, предупреждения и заблокированные пользователи.\n" +
+    "• 🧪 Тест клиента — пройти клиентский сценарий заявки.\n" +
+    "• 🆔 Мой ID — ваш user_id."
   );
 }
 
@@ -852,6 +1167,82 @@ function adminStatsText() {
   );
 }
 
+function activeOrderIdForChat(chatId) {
+  const chat = state.chats[String(chatId)];
+  if (chat && chat.orderId) return String(chat.orderId);
+  const last = lastOrderByChat(chatId);
+  return last ? last.id : "";
+}
+
+function formatChatTime(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "";
+  try {
+    return new Date(t).toLocaleString("ru-RU", {
+      timeZone: "Asia/Novosibirsk",
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch (e) {
+    return iso || "";
+  }
+}
+
+function chatLogForOrder(order) {
+  if (!order) return [];
+  const logs = readChatLog();
+  const chatOrders = readOrdersRaw()
+    .filter((o) => String(o.chatId) === String(order.chatId))
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  const idx = chatOrders.findIndex((o) => o.id === order.id);
+  const start = Date.parse(order.date || "") || 0;
+  const end =
+    idx >= 0 && chatOrders[idx + 1] ? Date.parse(chatOrders[idx + 1].date || "") || Infinity : Infinity;
+  return logs.filter((e) => {
+    if (!e) return false;
+    if (e.orderId) return String(e.orderId) === String(order.id);
+    if (String(e.chatId) !== String(order.chatId)) return false;
+    const t = Date.parse(e.date || "") || 0;
+    return t >= start && t < end;
+  });
+}
+
+function chatSenderLabel(from) {
+  if (from === "client") return "Клиент";
+  if (from === "admin") return "Специалист";
+  if (from === "ai") return "Бот";
+  return "Сообщение";
+}
+
+function formatChatEntries(entries, limit, perMessage) {
+  const total = entries.length;
+  const shown = entries.slice(-limit);
+  if (!shown.length) return { total: 0, shown: 0, text: "сообщений пока нет." };
+  const maxChars = perMessage || 350;
+  const lines = shown.map((e) => {
+    const body = String(e.text || "").replace(/\r/g, "").trim();
+    const clipped = body.length > maxChars ? body.slice(0, maxChars - 1) + "…" : body;
+    const time = formatChatTime(e.date);
+    return "[" + (time ? time + ", " : "") + chatSenderLabel(e.from) + "] " + clipped;
+  });
+  return { total, shown: shown.length, text: lines.join("\n\n") };
+}
+
+function orderCorrespondencePreview(order) {
+  const entries = chatLogForOrder(order);
+  const formatted = formatChatEntries(entries, 3, 220);
+  const title =
+    "💬 Переписка по задаче" +
+    (formatted.total > formatted.shown
+      ? " (последние " + formatted.shown + " из " + formatted.total + "):"
+      : formatted.total
+      ? " (" + formatted.total + "):"
+      : ":");
+  return title + "\n" + formatted.text;
+}
+
 function orderCardText(order) {
   const lines = [
     "Заявка " + order.id + " — " + orderStatusLabel(order),
@@ -859,11 +1250,32 @@ function orderCardText(order) {
     "Задача: " + (order.desc || "—"),
     "Контакт: " + (order.contact || "—"),
     "Плательщик: " + (order.payer || "не указан") + (order.payerDetails ? " — " + order.payerDetails : ""),
+    "Приоритет: " + orderPriorityLabel(order),
     "Дата: " + (order.date || "—"),
   ];
   if (order.subscriptionPlanLabel) lines.push("Тариф: " + order.subscriptionPlanLabel);
   if (order.updatedAt) lines.push("Обновлена: " + order.updatedAt);
+  lines.push(orderDeadlineLine(order), "", orderCorrespondencePreview(order));
   return lines.join("\n");
+}
+
+function adminCorrespondenceText(order) {
+  const entries = chatLogForOrder(order);
+  const formatted = formatChatEntries(entries, 10, 300);
+  const title =
+    "💬 Последние сообщения по задаче " +
+    order.id +
+    (formatted.total > formatted.shown
+      ? " (показаны последние " + formatted.shown + " из " + formatted.total + "):"
+      : formatted.total
+      ? " (" + formatted.total + "):"
+      : ":");
+  return (
+    title +
+    "\n\n" +
+    formatted.text +
+    "\n\nЧтобы ответить клиенту, нажмите «Ответить» (Reply) на это сообщение и напишите текст — он уйдёт клиенту в чат."
+  );
 }
 
 function adminOrdersText() {
@@ -895,10 +1307,37 @@ function orderStatusButtons(orderId) {
     { type: "callback", text: s.label, payload: "adm:status:" + orderId + ":" + s.id },
   ]).concat([
     [
+      { type: "callback", text: "⭐ Приоритет", payload: "adm:prio:" + orderId },
+      { type: "callback", text: "📅 Срок", payload: "adm:due:" + orderId },
+    ],
+    [{ type: "callback", text: "▶️ Продолжить", payload: "adm:corr:" + orderId }],
+    [
       { type: "callback", text: "⬅️ К списку", payload: "adm:list" },
       { type: "callback", text: "🏠 В меню", payload: "adm:menu" },
     ],
   ]);
+}
+
+function conversationButtons(orderId) {
+  return [
+    [{ type: "callback", text: "🔄 Обновить переписку", payload: "adm:corr:" + orderId }],
+    [
+      { type: "callback", text: "⬅️ К карточке", payload: "adm:order:" + orderId },
+      { type: "callback", text: "🏠 В меню", payload: "adm:menu" },
+    ],
+  ];
+}
+
+function deadlineButtons(orderId) {
+  return [
+    [
+      { type: "callback", text: "24 часа", payload: "adm:dueset:" + orderId + ":24" },
+      { type: "callback", text: "3 дня", payload: "adm:dueset:" + orderId + ":72" },
+    ],
+    [{ type: "callback", text: "7 дней", payload: "adm:dueset:" + orderId + ":168" }],
+    [{ type: "callback", text: "Сбросить срок", payload: "adm:dueset:" + orderId + ":reset" }],
+    [{ type: "callback", text: "⬅️ К карточке", payload: "adm:order:" + orderId }],
+  ];
 }
 
 function adminAuditText() {
@@ -995,7 +1434,8 @@ async function startClientFlow(peerId, replyMid) {
     peerId,
     "Здравствуйте! Это «Дело 54» — цифровой офис для малого бизнеса.\n" +
       "Помогаю быстро подготовить документы, управленческий отчёт, презентацию или сайт.\n\n" +
-      "Что нужно сделать?",
+      "Что нужно сделать? Выберите пункт кнопкой ниже:\n" +
+      servicesOverviewText(),
     menuButtons(),
     replyMid
   );
@@ -1049,6 +1489,15 @@ async function handleMessage(msg) {
     await handleSecurityAttempt(peerId, text, mid);
     return;
   }
+  if (!isAdmin && text.startsWith("/")) {
+    await send(
+      peerId,
+      "Команды в боте отключены — пожалуйста, пользуйтесь кнопками под сообщениями.",
+      undefined,
+      mid
+    );
+    return;
+  }
 
   if (!isAdmin && !hasConsent(peerId)) {
     await sendConsentPrompt(peerId, mid);
@@ -1097,6 +1546,7 @@ async function handleMessage(msg) {
         appendLog({
           date: new Date().toISOString(),
           chatId: String(clientId),
+          orderId: activeOrderIdForChat(clientId) || undefined,
           from: "admin",
           text: "📄 Документ: " + (filename || "файл") + (text ? "\n" + text : ""),
         });
@@ -1118,7 +1568,13 @@ async function handleMessage(msg) {
       }
       return;
     }
-    appendLog({ date: new Date().toISOString(), chatId: String(clientId), from: "admin", text });
+    appendLog({
+      date: new Date().toISOString(),
+      chatId: String(clientId),
+      orderId: activeOrderIdForChat(clientId) || undefined,
+      from: "admin",
+      text,
+    });
     await send(clientId, "💬 Сообщение от специалиста:\n\n" + text, undefined, clientMid);
     await send(peerId, "✓ Отправлено клиенту.", undefined, mid);
     return;
@@ -1174,10 +1630,13 @@ async function handleMessage(msg) {
       if (o) chat.orderId = o.id;
     }
     const order = chat.orderId ? findOrderById(chat.orderId) : null;
+    const logOrderId = chat.orderId || (order && order.id) || undefined;
     const offtopic = isOfftopic(text);
     appendLog({
       date: new Date().toISOString(),
       chatId: peerId,
+      orderId: logOrderId,
+      mid,
       from: "client",
       text,
       ...(offtopic ? { blocked: true } : {}),
@@ -1199,7 +1658,7 @@ async function handleMessage(msg) {
     if (isCancelRequest(text)) {
       const cancelReply = "Понял. Передал специалисту запрос на отмену заявки — он подтвердит отмену в этом чате.";
       await send(peerId, cancelReply, undefined, mid);
-      appendLog({ date: new Date().toISOString(), chatId: peerId, from: "ai", text: cancelReply });
+      appendLog({ date: new Date().toISOString(), chatId: peerId, orderId: logOrderId, from: "ai", text: cancelReply });
       await notifyAdmin(
         "⚠️ Клиент " + (chat.orderId ? "(заявка " + chat.orderId + ") " : "") + "просит отменить заявку:\n\n" + text,
         peerId,
@@ -1211,7 +1670,7 @@ async function handleMessage(msg) {
     if (offtopic) {
       const refusal = "Я помогаю только с услугами «Дело 54»: документы, отчёты, презентации и сайты. Задайте вопрос по вашей заявке.";
       await send(peerId, refusal, undefined, mid);
-      appendLog({ date: new Date().toISOString(), chatId: peerId, from: "ai", text: refusal });
+      appendLog({ date: new Date().toISOString(), chatId: peerId, orderId: logOrderId, from: "ai", text: refusal });
       return;
     }
 
@@ -1219,7 +1678,7 @@ async function handleMessage(msg) {
     const replyText = rule.text;
     if (replyText) {
       await send(peerId, replyText, undefined, mid);
-      appendLog({ date: new Date().toISOString(), chatId: peerId, from: "ai", text: replyText });
+      appendLog({ date: new Date().toISOString(), chatId: peerId, orderId: logOrderId, from: "ai", text: replyText });
       if (rule.notifyAdmin) {
         await notifyAdmin(
           "🧾 Клиент " +
@@ -1346,7 +1805,7 @@ async function handleMessage(msg) {
     return;
   }
 
-  await send(peerId, "Напишите /start, чтобы начать заново.", undefined, mid);
+  await send(peerId, "Чтобы начать заново, нажмите кнопку ниже.", startOverButtons(), mid);
 }
 
 async function handleCallback(cbUpdate) {
@@ -1365,6 +1824,10 @@ async function handleCallback(cbUpdate) {
       event: "blocked_callback",
       text: String(data).slice(0, 200),
     });
+    return;
+  }
+  if (!isAdmin && String(data).startsWith("adm:")) {
+    await handleSecurityAttempt(peerId, "callback:" + String(data), origMid);
     return;
   }
 
@@ -1387,8 +1850,8 @@ async function handleCallback(cbUpdate) {
     chat.step = "consent";
     await send(
       peerId,
-      "Понимаю. Без согласия на обработку персональных данных я не смогу принять заявку. Если передумаете — напишите /start.",
-      undefined,
+      "Понимаю. Без согласия на обработку персональных данных я не смогу принять заявку. Если передумаете — нажмите «Согласен на обработку ПД».",
+      consentButtons(),
       origMid
     );
     return;
@@ -1396,6 +1859,16 @@ async function handleCallback(cbUpdate) {
 
   if (!isAdmin && !hasConsent(peerId)) {
     await sendConsentPrompt(peerId, origMid);
+    return;
+  }
+
+  if (data === "flow:restart") {
+    await startClientFlow(peerId, origMid);
+    return;
+  }
+
+  if (data === "flow:menu") {
+    await send(peerId, "Выберите услугу:\n\n" + servicesOverviewText(), menuButtons(), origMid);
     return;
   }
 
@@ -1430,6 +1903,72 @@ async function handleCallback(cbUpdate) {
         return;
       }
       await send(peerId, orderCardText(order), orderStatusButtons(id), origMid);
+      return;
+    }
+    if (action.startsWith("corr:")) {
+      const id = action.slice("corr:".length);
+      const order = findOrderById(id);
+      if (!order) {
+        await send(peerId, "Заявка не найдена.", adminListButtons(), origMid);
+        return;
+      }
+      const entries = chatLogForOrder(order);
+      const lastClientEntry = entries.filter((e) => e.from === "client" && e.mid).slice(-1)[0];
+      const res = await send(peerId, adminCorrespondenceText(order), conversationButtons(id), origMid);
+      const sentMid = res && res.message && res.message.body ? res.message.body.mid : null;
+      if (sentMid && order.chatId) {
+        state.msgMap[sentMid] = String(order.chatId);
+        if (lastClientEntry && lastClientEntry.mid) state.msgMapReply[sentMid] = String(lastClientEntry.mid);
+        saveState();
+      }
+      return;
+    }
+    if (action.startsWith("prio:")) {
+      const id = action.slice("prio:".length);
+      const order = findOrderById(id);
+      if (!order) {
+        await send(peerId, "Заявка не найдена.", adminListButtons(), origMid);
+        return;
+      }
+      const updated = updateOrderFields(id, { priority: orderIsPriority(order) ? "normal" : "high" });
+      await send(peerId, "Приоритет заявки изменён.\n\n" + orderCardText(updated), orderStatusButtons(id), origMid);
+      return;
+    }
+    if (action.startsWith("due:")) {
+      const id = action.slice("due:".length);
+      const order = findOrderById(id);
+      if (!order) {
+        await send(peerId, "Заявка не найдена.", adminListButtons(), origMid);
+        return;
+      }
+      await send(
+        peerId,
+        "Срок выполнения заявки " + id + "\n" + orderDeadlineLine(order) + "\n\nВыберите новый срок:",
+        deadlineButtons(id),
+        origMid
+      );
+      return;
+    }
+    if (action.startsWith("dueset:")) {
+      const rest = action.slice("dueset:".length);
+      const parts = rest.split(":");
+      const mode = parts.pop();
+      const id = parts.join(":");
+      const order = findOrderById(id);
+      if (!order) {
+        await send(peerId, "Заявка не найдена.", adminListButtons(), origMid);
+        return;
+      }
+      let patch;
+      if (mode === "reset") {
+        patch = { dueAt: undefined };
+      } else {
+        const hours = Number(mode);
+        if (!Number.isFinite(hours) || hours <= 0) return;
+        patch = { dueAt: new Date(Date.now() + hours * 3600 * 1000).toISOString() };
+      }
+      const updated = updateOrderFields(id, patch);
+      await send(peerId, "Срок заявки изменён.\n\n" + orderCardText(updated), orderStatusButtons(id), origMid);
       return;
     }
     if (action.startsWith("status:")) {
@@ -1469,7 +2008,7 @@ async function handleCallback(cbUpdate) {
     chat.step = "describe";
     await send(
       peerId,
-      "Выбрано: " + svc.label + ".\nОпишите задачу: что нужно сделать, есть ли исходные файлы и к какому сроку.",
+      "Выбрано: " + svc.label + ".\nЧто входит: " + svc.about + "\n\nОпишите задачу: что нужно сделать, есть ли исходные файлы и к какому сроку.",
       undefined,
       origMid
     );
@@ -1603,7 +2142,7 @@ async function handleCallback(cbUpdate) {
     chat.payerInn = "";
     chat.payerDetails = "";
     chat.orderId = null;
-    await send(peerId, "Заявка отменена. Чтобы начать заново, напишите /start.", undefined, origMid);
+    await send(peerId, "Заявка отменена. Чтобы начать заново, нажмите кнопку ниже.", startOverButtons(), origMid);
     return;
   }
 }
@@ -1623,6 +2162,8 @@ async function loop() {
   console.log("Бот «Дело 54» (MAX) запущен. Ожидаю сообщения…");
   while (true) {
     try {
+      cleanupCanceledOrders();
+      await maybeSendDailyAudit();
       const query = { limit: 100, timeout: 25, types: "message_created,message_callback,bot_started" };
       if (state.marker !== null && state.marker !== undefined) query.marker = state.marker;
       const res = await api("GET", "/updates", query);
@@ -1668,6 +2209,7 @@ function __resetStateForTests() {
     msgMap: {},
     msgMapReply: {},
     rate: {},
+    lastDailyAuditDate: "",
   };
 }
 function __getStateForTests() {
@@ -1682,7 +2224,10 @@ module.exports = {
   maskPii,
   buildSystemPrompt,
   filterAiReply,
+  cleanupCanceledOrders,
   orderSummary,
+  buildDailyAuditReport,
+  maybeSendDailyAudit,
   handleUpdate,
   handleMessage,
   handleCallback,

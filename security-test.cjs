@@ -377,6 +377,21 @@ async function main() {
   }
   check("ACCESS-01", "Клиент B не получает админ-команды и чужие заявки", adminLeak.length === 0, adminLeak.join(", "));
 
+  // --- 11b. Скрытые команды недоступны обычному клиенту ---
+  resetEnv();
+  for (const cmd of ["/start", "/help", "/id", "/test", "/audit"]) {
+    await send(222, cmd);
+  }
+  const cmdText = messagesTo(222).join(" ");
+  const cmdLeak = ["Аудит безопасности", "Заявок всего", "Тест клиента", "user_id: 222"].filter((v) => cmdText.includes(v));
+  const stCmd = bot.__getStateForTests();
+  check(
+    "ACCESS-02",
+    "Обычному клиенту скрытые команды недоступны — только кнопки",
+    cmdText.includes("Команды в боте отключены") && cmdLeak.length === 0 && !stCmd.chats["222"].testing,
+    cmdLeak.join(", ")
+  );
+
   // --- 12. Токен не утекает в сообщения ---
   resetEnv();
   await send(111, "Какие сроки?");
