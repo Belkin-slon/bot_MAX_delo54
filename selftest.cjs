@@ -125,7 +125,10 @@ async function main() {
   });
   assert.strictEqual(bot.__getStateForTests().adminUserId, "999");
   assert.ok(lastTo(999).body.text.includes("Режим администратора"), lastTo(999).body.text);
-  ok("bot_started владельца: назначается админ, показывается админ-подсказка");
+  assert.strictEqual(lastTo(999).body.attachments[0].type, "inline_keyboard");
+  const adminMenuPayloads = lastTo(999).body.attachments[0].payload.buttons.map((row) => row[0].payload);
+  assert.deepStrictEqual(adminMenuPayloads, ["adm:stats", "adm:orders", "adm:test", "adm:id"]);
+  ok("bot_started владельца: назначается админ, показывается админ-меню с кнопками");
 
   await bot.handleUpdate({
     update_type: "bot_started",
@@ -134,12 +137,36 @@ async function main() {
     user: { user_id: 111, first_name: "Иван", is_bot: false },
   });
   assert.strictEqual(bot.__getStateForTests().adminUserId, "999");
+  assert.strictEqual(bot.__getStateForTests().chats["111"].step, "consent");
+  const consentMsg = lastTo(111);
+  assert.ok(consentMsg.body.text.includes("согласие на обработку персональных данных"), consentMsg.body.text);
+  assert.strictEqual(consentMsg.body.attachments[0].type, "inline_keyboard");
+  const consentPayloads = consentMsg.body.attachments[0].payload.buttons.map((row) => row[0].payload);
+  assert.deepStrictEqual(consentPayloads, ["consent:accept", "consent:decline"]);
+  ok("первый вход клиента: запрошено согласие на обработку ПД");
+
+  resetSent();
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(111, "Хочу заказать документы", "m-before-consent"),
+  });
+  assert.strictEqual(bot.__getStateForTests().chats["111"].step, "consent");
+  assert.ok(lastTo(111).body.text.includes("согласие на обработку персональных данных"), lastTo(111).body.text);
+  assert.strictEqual(allTo(111).length, 1);
+  ok("сообщение до согласия: сценарий не запускается, снова показан запрос согласия");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(111, "consent:accept", "cb-consent"));
+  const consentState = bot.__getStateForTests().consents["111"];
+  assert.ok(consentState && consentState.version === "1.0" && consentState.acceptedAt, JSON.stringify(consentState));
   assert.strictEqual(bot.__getStateForTests().chats["111"].step, "choose");
+  assert.ok(allTo(111).some((s) => s.body.text.includes("Согласие на обработку персональных данных получено")));
   const welcome = lastTo(111);
   assert.ok(welcome.body.text.includes("Здравствуйте! Это «Дело 54»"), welcome.body.text);
   assert.strictEqual(welcome.body.attachments[0].type, "inline_keyboard");
   assert.strictEqual(welcome.body.attachments[0].payload.buttons.length, 6);
-  ok("bot_started клиента: приветствие и меню из 6 услуг");
+  ok("согласие принято: приветствие и меню из 6 услуг");
 
   await bot.handleUpdate(callbackUpdate(111, "svc:docs", "cb-svc-1"));
   assert.strictEqual(bot.__getStateForTests().chats["111"].step, "describe");
@@ -209,6 +236,8 @@ async function main() {
   assert.strictEqual(order.payerName, "ООО Ромашка");
   assert.strictEqual(order.payerInn, "7707083893");
   assert.strictEqual(order.payerDetails, "ООО Ромашка, ИНН 7707083893");
+  assert.strictEqual(order.consentVersion, "1.0");
+  assert.ok(order.consentAcceptedAt, "в заявке нет времени согласия на обработку ПД");
   assert.ok(allTo(111).some((s) => s.body.text.includes("Заявка " + order.id + " принята")));
   const notif = allTo(999).find((s) => s.body.text.includes("Новая заявка " + order.id));
   assert.ok(notif, "уведомление админу не отправлено");
@@ -296,6 +325,7 @@ async function main() {
     chat_id: 222,
     user: { user_id: 222, first_name: "Мария", is_bot: false },
   });
+  await bot.handleUpdate(callbackUpdate(222, "consent:accept", "cb-consent-222"));
   await bot.handleUpdate({
     update_type: "message_created",
     timestamp: Date.now(),
@@ -315,6 +345,97 @@ async function main() {
   });
   assert.ok(lastTo(999).body.text.includes("Заявок всего: 1"), lastTo(999).body.text);
   ok("/stats: считает заявки");
+
+  // --- Абонемент: тарифы и ценовая политика ---
+  resetSent();
+  await bot.handleUpdate({
+    update_type: "bot_started",
+    timestamp: Date.now(),
+    chat_id: 333,
+    user: { user_id: 333, first_name: "Ольга", is_bot: false },
+  });
+  await bot.handleUpdate(callbackUpdate(333, "consent:accept", "cb-consent-333"));
+  await bot.handleUpdate(callbackUpdate(333, "svc:sub", "cb-sub-svc"));
+  assert.strictEqual(bot.__getStateForTests().chats["333"].step, "sub_plan");
+  const subPolicy = lastTo(333);
+  assert.ok(subPolicy.body.text.includes("Тарифы:"), subPolicy.body.text);
+  assert.ok(subPolicy.body.text.includes("«Старт» — 12 000 ₽/мес"), subPolicy.body.text);
+  assert.ok(subPolicy.body.text.includes("«Рост» — 22 000 ₽/мес"), subPolicy.body.text);
+  assert.ok(subPolicy.body.text.includes("«Про» — 38 000 ₽/мес"), subPolicy.body.text);
+  assert.ok(subPolicy.body.text.includes("предоплата"), subPolicy.body.text);
+  assert.strictEqual(subPolicy.body.attachments[0].type, "inline_keyboard");
+  const subPayloads = subPolicy.body.attachments[0].payload.buttons.map((row) => row[0].payload);
+  assert.deepStrictEqual(subPayloads, ["sub:start", "sub:growth", "sub:pro", "sub:custom"]);
+  ok("абонемент: показаны тарифы, условия и кнопки выбора");
+
+  await bot.handleUpdate(callbackUpdate(333, "sub:growth", "cb-sub-growth"));
+  assert.strictEqual(bot.__getStateForTests().chats["333"].step, "contact");
+  assert.strictEqual(bot.__getStateForTests().chats["333"].subscriptionPlan.id, "growth");
+  assert.ok(lastTo(333).body.text.includes("Выбран тариф «Рост» — 22 000 ₽/мес"), lastTo(333).body.text);
+  ok("абонемент: выбран тариф «Рост», переход к контакту");
+
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(333, "Ольга, +7 913 000-00-00", "m-sub-contact"),
+  });
+  assert.strictEqual(bot.__getStateForTests().chats["333"].step, "payer");
+  await bot.handleUpdate(callbackUpdate(333, "payer:person", "cb-sub-payer"));
+  assert.strictEqual(bot.__getStateForTests().chats["333"].step, "confirm");
+  assert.ok(lastTo(333).body.text.includes("Услуга: Абонемент (месяц) — тариф «Рост» (22 000 ₽/мес)"), lastTo(333).body.text);
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(333, "confirm", "cb-sub-confirm"));
+  const subOrdersLines = fs.readFileSync(path.join(tmpDir, "заявки.jsonl"), "utf8").trim().split("\n");
+  assert.strictEqual(subOrdersLines.length, 2);
+  const subOrder = JSON.parse(subOrdersLines[subOrdersLines.length - 1]);
+  assert.strictEqual(subOrder.service, "Абонемент (месяц)");
+  assert.strictEqual(subOrder.price, "22 000 ₽/мес");
+  assert.strictEqual(subOrder.subscriptionPlan, "growth");
+  assert.strictEqual(subOrder.subscriptionPlanLabel, "Рост");
+  assert.ok(subOrder.desc.includes("5 задач в месяц"), subOrder.desc);
+  ok("абонемент: заявка сохраняет тариф и цену");
+
+  // --- Админ-меню на кнопках ---
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:stats", "cb-adm-stats"));
+  assert.ok(lastTo(999).body.text.includes("Заявок всего: 2"), lastTo(999).body.text);
+  assert.strictEqual(lastTo(999).body.attachments[0].type, "inline_keyboard");
+  assert.deepStrictEqual(
+    lastTo(999).body.attachments[0].payload.buttons.map((row) => row[0].payload),
+    ["adm:menu"]
+  );
+  ok("админ-кнопка «Статистика»: сводка и возврат в меню");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:orders", "cb-adm-orders"));
+  assert.ok(lastTo(999).body.text.includes("Последние заявки:"), lastTo(999).body.text);
+  assert.ok(lastTo(999).body.text.includes("Абонемент (месяц)"), lastTo(999).body.text);
+  ok("админ-кнопка «Последние заявки»: список заявок");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:id", "cb-adm-id"));
+  assert.ok(lastTo(999).body.text.includes("Ваш user_id: 999"), lastTo(999).body.text);
+  assert.strictEqual(lastTo(999).body.attachments[0].payload.buttons[0][0].payload, "adm:menu");
+  ok("админ-кнопка «Мой ID»: user_id и возврат в меню");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:test", "cb-adm-test"));
+  assert.strictEqual(bot.__getStateForTests().chats["999"].testing, true);
+  assert.strictEqual(lastTo(999).body.attachments[0].type, "inline_keyboard");
+  const testButtons = lastTo(999).body.attachments[0].payload.buttons.map((row) => row[0].payload);
+  assert.ok(testButtons.includes("svc:docs") && testButtons.includes("adm:menu"), testButtons.join(","));
+  assert.ok(lastTo(999).body.text.includes("Тестовый режим клиента"), lastTo(999).body.text);
+  ok("админ-кнопка «Тест клиента»: тестовый режим и кнопка выхода");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:menu", "cb-adm-menu"));
+  assert.strictEqual(bot.__getStateForTests().chats["999"].testing, false);
+  assert.ok(lastTo(999).body.text.includes("Режим администратора"), lastTo(999).body.text);
+  assert.deepStrictEqual(
+    lastTo(999).body.attachments[0].payload.buttons.map((row) => row[0].payload),
+    ["adm:stats", "adm:orders", "adm:test", "adm:id"]
+  );
+  ok("админ-кнопка «В меню»: выход из теста и админ-меню");
 
   console.log("\nВсе проверки пройдены: " + passed);
   fs.rmSync(tmpDir, { recursive: true, force: true });

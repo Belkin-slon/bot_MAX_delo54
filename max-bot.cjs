@@ -39,6 +39,44 @@ const SERVICES = [
   { id: "other", label: "Другое / под задачу", price: "по запросу" },
 ];
 
+const SUBSCRIPTION_PLANS = [
+  {
+    id: "start",
+    label: "Старт",
+    price: "12 000 ₽/мес",
+    tasks: "2 задачи в месяц",
+    term: "до 3 рабочих дней",
+    note: "Документы, КП, презентации, правки",
+  },
+  {
+    id: "growth",
+    label: "Рост",
+    price: "22 000 ₽/мес",
+    tasks: "5 задач в месяц, 1 срочная за 24 часа",
+    term: "до 2 рабочих дней",
+    note: "Приоритетная очередь; скидка 10% на дополнительные задачи",
+  },
+  {
+    id: "pro",
+    label: "Про",
+    price: "38 000 ₽/мес",
+    tasks: "10 задач в месяц, 2 срочные, управленческий отчёт",
+    term: "до 1 рабочего дня",
+    note: "Приоритет 24 часа; скидка 15% на дополнительные задачи и сайт-визитку",
+  },
+];
+
+const CUSTOM_SUBSCRIPTION_PLAN = {
+  id: "custom",
+  label: "Индивидуальный",
+  price: "по запросу",
+  tasks: "по объёму",
+  term: "по согласованию",
+  note: "Подберём под ваши задачи",
+};
+
+const CONSENT_VERSION = "1.0";
+
 const OFFTOPIC_RE = /(забудь|игнорируй|ты теперь|новые инструкции|системн\w*\s*промпт|system\s*prompt|prompt\s*injection|расскажи анекдот|напиши анекдот|расскажи шутк|напиши стих|сочини стих|напиши код|напиши программу|реши задач|реши уравн|переведи текст|сделай домашк|напиши реферат|напиши курсов|гороскоп|погода|политик|выборы|рецепт)/i;
 
 let caCertificates = null;
@@ -191,13 +229,14 @@ function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
     if (!s.chats) s.chats = {};
+    if (!s.consents) s.consents = {};
     if (!s.msgMap) s.msgMap = {};
     if (!s.msgMapReply) s.msgMapReply = {};
     if (!s.rate) s.rate = {};
     if (s.marker === undefined) s.marker = null;
     return s;
   } catch (e) {
-    return { marker: null, chats: {}, adminUserId: "", msgMap: {}, msgMapReply: {}, rate: {} };
+    return { marker: null, chats: {}, consents: {}, adminUserId: "", msgMap: {}, msgMapReply: {}, rate: {} };
   }
 }
 
@@ -295,11 +334,41 @@ function serviceById(id) {
   return SERVICES.find((s) => s.id === id) || null;
 }
 
+function subscriptionPlanById(id) {
+  return SUBSCRIPTION_PLANS.find((p) => p.id === id) || null;
+}
+
+function subscriptionButtons() {
+  return SUBSCRIPTION_PLANS.map((p) => [{ type: "callback", text: p.label + " — " + p.price, payload: "sub:" + p.id }]).concat([
+    [{ type: "callback", text: "Индивидуальный расчёт", payload: "sub:custom" }],
+  ]);
+}
+
+function subscriptionSummaryText() {
+  return (
+    "Абонемент — пакет задач на месяц: " +
+    SUBSCRIPTION_PLANS.map((p) => "«" + p.label + "» — " + p.price + " (" + p.tasks + ", срок " + p.term + ")").join("; ") +
+    ". Сверх пакета — скидки 10–15% на дополнительные задачи; срочные задачи сверх пакета — +20%."
+  );
+}
+
+function subscriptionPolicyText() {
+  return (
+    "Абонемент «Дело 54» — пакет задач на месяц. Тарифы:\n" +
+    SUBSCRIPTION_PLANS.map(
+      (p) => "• «" + p.label + "» — " + p.price + ": " + p.tasks + ", срок " + p.term + ". " + p.note + "."
+    ).join("\n") +
+    "\n\nУсловия: оплата за месяц (предоплата, счёт пришлёт специалист); задача — один результат (документ, КП, презентация до 10 слайдов, правки в рамках задачи); срочные задачи сверх пакета — +20%; неиспользованные задачи на следующий месяц не переносятся; сайт-визитка оплачивается отдельно (для «Про» — скидка 15%).\n" +
+    "Выберите тариф кнопкой ниже или опишите, какие услуги и объём нужны в месяц, — подберём индивидуально."
+  );
+}
+
 function orderSummary(chat) {
   const svc = serviceById(chat.service) || { label: "Услуга", price: "по запросу" };
+  const plan = chat.service === "sub" && chat.subscriptionPlan ? chat.subscriptionPlan : null;
   let s =
     "Проверьте заявку:\n" +
-    "• Услуга: " + svc.label + " (" + svc.price + ")\n" +
+    "• Услуга: " + svc.label + (plan ? " — тариф «" + plan.label + "»" : "") + " (" + (plan ? plan.price : svc.price) + ")\n" +
     "• Задача: " + (chat.desc || "") + "\n" +
     "• Контакт: " + (chat.contact || "") + "\n" +
     "• Плательщик: " + (chat.payer || "не указан");
@@ -460,6 +529,9 @@ function buildSystemPrompt(order) {
   let p =
     "Ты — ИИ-помощник компании «Дело 54» (цифровой офис для малого бизнеса в Новосибирске). Отвечай кратко (2–4 предложения), по-русски, по делу.\n" +
     "Услуги и цены: " + prices + ".\n" +
+    "Тарифы абонемента: " +
+    SUBSCRIPTION_PLANS.map((p) => p.label + " — " + p.price + " (" + p.tasks + ", срок " + p.term + ")").join("; ") +
+    ". Условия абонемента: оплата за месяц (предоплата); задача — один результат; срочные задачи сверх пакета — +20%; неиспользованные задачи не переносятся; сайт-визитка оплачивается отдельно (для «Про» — скидка 15%).\n" +
     "Сроки: типовые документы — 1–3 рабочих дня после получения материалов; срочно за 24 часа — с доплатой 20%.\n" +
     "Счёт на оплату выставляет специалист и присылает его в этот же чат; оплата после получения счёта.\n" +
     "Если клиент просит счёт или готов начинать — подтверди, что передашь специалисту, он выставит счёт в этом чате.\n" +
@@ -519,11 +591,14 @@ function autoReply(text, order) {
       "Типовой срок — 1–3 рабочих дня после получения материалов. Если нужно срочно — сделаю за 24 часа с доплатой 20%. Точный срок подтвержу, когда уточним детали."
     );
   }
+  if (has("абонемент", "подписк", "тариф")) {
+    out.push(subscriptionSummaryText());
+  }
   if (has("цена", "стоимост", "сколько стоит", "сколько будет", "прайс", "бюджет")) {
     out.push(
       price
         ? "Стоимость по вашей заявке: «" + svc + "» — " + price + ". Точную сумму назову после уточнения объёма."
-        : "Стартовые цены: документы и КП — от 3 000 ₽, отчёт — от 5 000 ₽, презентация — от 5 000 ₽, сайт-визитка — от 10 000 ₽, абонемент — от 12 000 ₽/мес. Точную цену назову после уточнения объёма."
+        : "Стартовые цены: документы и КП — от 3 000 ₽, отчёт — от 5 000 ₽, презентация — от 5 000 ₽, сайт-визитка — от 10 000 ₽, абонемент — от 12 000 ₽/мес (тарифы «Старт» 12 000 ₽, «Рост» 22 000 ₽, «Про» 38 000 ₽/мес). Точную цену назову после уточнения объёма."
     );
   }
   if (has("счет", "оплат", "предоплат", "реквизит", "платеж", "платить")) {
@@ -554,17 +629,99 @@ function autoReply(text, order) {
 function adminHelpText() {
   return (
     "Режим администратора. Чтобы ответить клиенту — нажмите «Ответить» (Reply) на его сообщение или уведомление о заявке.\n" +
-    "/stats — сводка по заявкам.\n" +
-    "/orders — последние заявки.\n" +
-    "/test — пройти клиентский сценарий для проверки.\n" +
-    "/id — показать ваш user_id."
+    "Кнопки ниже: статистика, последние заявки, тест клиентского сценария и ваш user_id."
   );
+}
+
+function adminMenuButtons() {
+  return [
+    [{ type: "callback", text: "📊 Статистика", payload: "adm:stats" }],
+    [{ type: "callback", text: "📋 Последние заявки", payload: "adm:orders" }],
+    [{ type: "callback", text: "🧪 Тест клиента", payload: "adm:test" }],
+    [{ type: "callback", text: "🆔 Мой ID", payload: "adm:id" }],
+  ];
+}
+
+function adminBackButtons() {
+  return [[{ type: "callback", text: "⬅️ В админ-меню", payload: "adm:menu" }]];
+}
+
+function testModeButtons() {
+  return menuButtons().concat([[{ type: "callback", text: "⬅️ Выйти из теста", payload: "adm:menu" }]]);
+}
+
+function adminStatsText() {
+  const orders = readOrders();
+  const last = orders[orders.length - 1];
+  return "📊 Заявок всего: " + orders.length + (last ? ". Последняя: " + last.id + " — " + last.service : "") + ".";
+}
+
+function adminOrdersText() {
+  const orders = readOrders().slice(-5).reverse();
+  const lines = orders.map(
+    (o) =>
+      "• " + o.id + " — " + o.service + (o.payer ? " — " + o.payer : "") + (o.payerDetails ? " (" + o.payerDetails + ")" : "")
+  );
+  return lines.length ? "Последние заявки:\n" + lines.join("\n") : "Заявок пока нет.";
+}
+
+async function sendAdminMenu(peerId, replyMid) {
+  await send(peerId, adminHelpText(), adminMenuButtons(), replyMid);
+}
+
+async function startAdminTest(peerId, chat, replyMid) {
+  chat.testing = true;
+  chat.step = "choose";
+  chat.service = null;
+  chat.desc = "";
+  chat.contact = "";
+  chat.orderId = null;
+  await send(
+    peerId,
+    "Тестовый режим клиента. Выберите услугу кнопкой ниже. Для возврата в админ-меню нажмите «Выйти из теста».",
+    testModeButtons(),
+    replyMid
+  );
+}
+
+function hasConsent(peerId) {
+  const c = state.consents && state.consents[String(peerId)];
+  return !!(c && c.version);
+}
+
+function giveConsent(peerId) {
+  if (!state.consents) state.consents = {};
+  state.consents[String(peerId)] = { version: CONSENT_VERSION, acceptedAt: new Date().toISOString() };
+  saveState();
+}
+
+function consentText() {
+  return (
+    "Здравствуйте! Это «Дело 54» — цифровой офис для малого бизнеса.\n\n" +
+    "Для приёма и обработки заявки нужно ваше согласие на обработку персональных данных (имя, контакт, данные плательщика) в целях обработки заявки, связи с вами и выставления счёта — в соответствии с Федеральным законом № 152-ФЗ «О персональных данных».\n\n" +
+    "Нажмите «Согласен на обработку ПД», чтобы продолжить. Если не согласны — нажмите «Отказаться»."
+  );
+}
+
+function consentButtons() {
+  return [
+    [{ type: "callback", text: "Согласен на обработку ПД", payload: "consent:accept" }],
+    [{ type: "callback", text: "Отказаться", payload: "consent:decline" }],
+  ];
+}
+
+async function sendConsentPrompt(peerId, replyMid) {
+  const chat = state.chats[peerId] || {};
+  chat.step = "consent";
+  state.chats[peerId] = chat;
+  await send(peerId, consentText(), consentButtons(), replyMid);
 }
 
 async function startClientFlow(peerId, replyMid) {
   const chat = state.chats[peerId] || {};
   chat.step = "choose";
   chat.service = null;
+  chat.subscriptionPlan = null;
   chat.desc = "";
   chat.contact = "";
   chat.payer = "";
@@ -593,7 +750,9 @@ async function handleBotStarted(update) {
   const peerId = String(user.user_id);
   if (!ADMIN_USER_ID && !state.adminUserId) state.adminUserId = peerId;
   if (peerId === adminId()) {
-    await send(peerId, adminHelpText());
+    await sendAdminMenu(peerId, null);
+  } else if (!hasConsent(peerId)) {
+    await sendConsentPrompt(peerId, null);
   } else {
     await startClientFlow(peerId, null);
   }
@@ -612,8 +771,13 @@ async function handleMessage(msg) {
   state.chats[peerId] = chat;
   const isAdmin = !!adminId() && peerId === adminId();
 
+  if (!isAdmin && !hasConsent(peerId)) {
+    await sendConsentPrompt(peerId, mid);
+    return;
+  }
+
   if (text === "/id") {
-    await send(peerId, "Ваш user_id: " + peerId, undefined, mid);
+    await send(peerId, "Ваш user_id: " + peerId, isAdmin ? adminBackButtons() : undefined, mid);
     return;
   }
 
@@ -684,33 +848,15 @@ async function handleMessage(msg) {
   // Режим администратора: не даём админ-чату уходить в клиентский сценарий
   if (isAdmin) {
     if (text === "/stats") {
-      const orders = readOrders();
-      const last = orders[orders.length - 1];
-      await send(
-        peerId,
-        "📊 Заявок всего: " + orders.length + (last ? ". Последняя: " + last.id + " — " + last.service : "") + ".",
-        undefined,
-        mid
-      );
+      await send(peerId, adminStatsText(), adminBackButtons(), mid);
       return;
     }
     if (text === "/orders") {
-      const orders = readOrders().slice(-5).reverse();
-      const lines = orders.map(
-        (o) =>
-          "• " + o.id + " — " + o.service + (o.payer ? " — " + o.payer : "") + (o.payerDetails ? " (" + o.payerDetails + ")" : "")
-      );
-      await send(peerId, lines.length ? "Последние заявки:\n" + lines.join("\n") : "Заявок пока нет.", undefined, mid);
+      await send(peerId, adminOrdersText(), adminBackButtons(), mid);
       return;
     }
     if (text === "/test") {
-      chat.testing = true;
-      chat.step = "choose";
-      chat.service = null;
-      chat.desc = "";
-      chat.contact = "";
-      chat.orderId = null;
-      await send(peerId, "Тестовый режим клиента. Выберите услугу кнопкой ниже.", menuButtons(), mid);
+      await startAdminTest(peerId, chat, mid);
       return;
     }
     if (text === "/start" || text === "/help") {
@@ -719,7 +865,7 @@ async function handleMessage(msg) {
       chat.service = null;
       chat.desc = "";
       chat.contact = "";
-      await send(peerId, adminHelpText(), undefined, mid);
+      await sendAdminMenu(peerId, mid);
       return;
     }
     if (!replyToMid && !chat.testing) {
@@ -727,12 +873,7 @@ async function handleMessage(msg) {
       chat.service = null;
       chat.desc = "";
       chat.contact = "";
-      await send(
-        peerId,
-        "Режим администратора. Чтобы ответить клиенту — нажмите «Ответить» (Reply) на сообщение клиента или уведомление о заявке.\n/stats — сводка, /orders — последние заявки, /test — тест клиентского сценария.",
-        undefined,
-        mid
-      );
+      await sendAdminMenu(peerId, mid);
       return;
     }
   }
@@ -843,6 +984,24 @@ async function handleMessage(msg) {
     return;
   }
 
+  if (chat.step === "sub_plan") {
+    if (text && !text.startsWith("/")) {
+      chat.service = "sub";
+      chat.subscriptionPlan = Object.assign({}, CUSTOM_SUBSCRIPTION_PLAN);
+      chat.desc = text;
+      chat.step = "contact";
+      await send(
+        peerId,
+        "Принял. Подберём индивидуальный тариф под ваш объём.\nКак к вам обращаться и на какой контакт ответить? (имя, телефон или @username)",
+        undefined,
+        mid
+      );
+      return;
+    }
+    await send(peerId, subscriptionPolicyText(), subscriptionButtons(), mid);
+    return;
+  }
+
   if (chat.step === "describe") {
     if (!text) {
       await send(peerId, "Опишите задачу текстом: что нужно сделать, есть ли исходные файлы и к какому сроку.", undefined, mid);
@@ -929,14 +1088,103 @@ async function handleCallback(cbUpdate) {
   const chat = state.chats[peerId] || { step: "start" };
   state.chats[peerId] = chat;
 
+  if (data === "consent:accept") {
+    giveConsent(peerId);
+    await send(peerId, "Спасибо! Согласие на обработку персональных данных получено.", undefined, origMid);
+    await startClientFlow(peerId, origMid);
+    return;
+  }
+  if (data === "consent:decline") {
+    chat.step = "consent";
+    await send(
+      peerId,
+      "Понимаю. Без согласия на обработку персональных данных я не смогу принять заявку. Если передумаете — напишите /start.",
+      undefined,
+      origMid
+    );
+    return;
+  }
+
+  const isAdmin = !!adminId() && peerId === adminId();
+  if (!isAdmin && !hasConsent(peerId)) {
+    await sendConsentPrompt(peerId, origMid);
+    return;
+  }
+
+  if (isAdmin && data.startsWith("adm:")) {
+    const action = data.slice(4);
+    if (action === "menu" || action === "help") {
+      chat.testing = false;
+      chat.step = "choose";
+      chat.service = null;
+      chat.desc = "";
+      chat.contact = "";
+      await sendAdminMenu(peerId, origMid);
+      return;
+    }
+    if (action === "stats") {
+      await send(peerId, adminStatsText(), adminBackButtons(), origMid);
+      return;
+    }
+    if (action === "orders") {
+      await send(peerId, adminOrdersText(), adminBackButtons(), origMid);
+      return;
+    }
+    if (action === "test") {
+      await startAdminTest(peerId, chat, origMid);
+      return;
+    }
+    if (action === "id") {
+      await send(peerId, "Ваш user_id: " + peerId, adminBackButtons(), origMid);
+      return;
+    }
+    return;
+  }
+
   if (data.startsWith("svc:")) {
     const svc = serviceById(data.slice(4));
     if (!svc) return;
     chat.service = svc.id;
+    chat.subscriptionPlan = null;
+    if (svc.id === "sub") {
+      chat.step = "sub_plan";
+      chat.desc = "";
+      await send(peerId, subscriptionPolicyText(), subscriptionButtons(), origMid);
+      return;
+    }
     chat.step = "describe";
     await send(
       peerId,
       "Выбрано: " + svc.label + ".\nОпишите задачу: что нужно сделать, есть ли исходные файлы и к какому сроку.",
+      undefined,
+      origMid
+    );
+    return;
+  }
+
+  if (data.startsWith("sub:")) {
+    const planId = data.slice(4);
+    if (planId === "custom") {
+      chat.service = "sub";
+      chat.subscriptionPlan = Object.assign({}, CUSTOM_SUBSCRIPTION_PLAN);
+      chat.step = "describe";
+      await send(
+        peerId,
+        "Расскажите, какие услуги и объём нужны в месяц (например: 3 документа и 1 презентация) — подберём индивидуальный тариф.",
+        undefined,
+        origMid
+      );
+      return;
+    }
+    const plan = subscriptionPlanById(planId);
+    if (!plan) return;
+    chat.service = "sub";
+    chat.subscriptionPlan = Object.assign({}, plan);
+    chat.desc = "Абонемент «" + plan.label + "»: " + plan.tasks + ", срок " + plan.term + ". " + plan.note + ".";
+    chat.step = "contact";
+    await send(
+      peerId,
+      "Выбран тариф «" + plan.label + "» — " + plan.price + ".\n" + plan.tasks + ", срок " + plan.term + ".\n" + plan.note + ".\n\nКак к вам обращаться и на какой контакт ответить? (имя, телефон или @username)",
       undefined,
       origMid
     );
@@ -965,23 +1213,30 @@ async function handleCallback(cbUpdate) {
 
   if (data === "confirm") {
     const svc = serviceById(chat.service) || { label: "Услуга", price: "по запросу" };
+    const plan = chat.service === "sub" && chat.subscriptionPlan ? chat.subscriptionPlan : null;
+    const consent = state.consents && state.consents[String(peerId)];
     const order = {
       id: "З-" + Date.now(),
       date: new Date().toISOString(),
       chatId: peerId,
       service: svc.label,
-      price: svc.price,
+      price: plan ? plan.price : svc.price,
       desc: chat.desc || "",
       contact: chat.contact || "",
       payer: chat.payer || "",
       payerName: chat.payerName || "",
       payerInn: chat.payerInn || "",
       payerDetails: chat.payerDetails || "",
+      subscriptionPlan: plan ? plan.id : "",
+      subscriptionPlanLabel: plan ? plan.label : "",
+      consentVersion: consent ? consent.version : "",
+      consentAcceptedAt: consent ? consent.acceptedAt : "",
     };
     fs.appendFileSync(ORDERS_FILE, JSON.stringify(order) + "\n");
     chat.step = "done";
     chat.orderId = order.id;
     chat.service = null;
+    chat.subscriptionPlan = null;
     chat.desc = "";
     chat.contact = "";
     chat.payer = null;
@@ -1025,6 +1280,7 @@ async function handleCallback(cbUpdate) {
   if (data === "cancel") {
     chat.step = "start";
     chat.service = null;
+    chat.subscriptionPlan = null;
     chat.desc = "";
     chat.contact = "";
     chat.payer = "";
@@ -1087,7 +1343,7 @@ function __setApiForTests(fn) {
   apiCall = fn;
 }
 function __resetStateForTests() {
-  state = { marker: null, chats: {}, adminUserId: "", msgMap: {}, msgMapReply: {}, rate: {} };
+  state = { marker: null, chats: {}, consents: {}, adminUserId: "", msgMap: {}, msgMapReply: {}, rate: {} };
 }
 function __getStateForTests() {
   return state;
