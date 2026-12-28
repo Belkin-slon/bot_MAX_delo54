@@ -132,6 +132,7 @@ function resetEnv() {
   st.rate = {};
   st.warnings = {};
   st.blockedUsers = {};
+  st.appeals = {};
   st.chats["111"] = { step: "done", orderId: "З-1", testing: false };
   st.chats["222"] = { step: "done", orderId: "З-2", testing: false };
   st.chats["999"] = { step: "choose", testing: false };
@@ -282,7 +283,11 @@ async function main() {
   const isNowBlocked = !!st.blockedUsers["111"] && blockReply.includes("Доступ к боту заблокирован");
   maxCalls = [];
   await send(111, "Какие сроки?");
-  const ignoredAfterBlock = messagesTo(111).length === 0;
+  const blockedReply = messagesTo(111).join(" ");
+  const blockedNoticeOk =
+    blockedReply.includes("Доступ к боту ограничен") &&
+    blockedReply.includes("Написать объяснительную") &&
+    !blockedReply.includes("Типовой срок");
   const auditEvents = fs
     .readFileSync(path.join(tmpDir, "аудит.jsonl"), "utf8")
     .trim()
@@ -293,11 +298,11 @@ async function main() {
     .map((e) => e.event);
   check(
     "AUDIT-01",
-    "Первая попытка — предупреждение, повторная — блокировка, дальнейшие сообщения игнорируются",
+    "Первая попытка — предупреждение, повторная — блокировка, далее доступна только объяснительная",
     warnCounted &&
       warnReply.includes("Предупреждение") &&
       isNowBlocked &&
-      ignoredAfterBlock &&
+      blockedNoticeOk &&
       auditEvents.includes("warning") &&
       auditEvents.includes("blocked") &&
       auditEvents.includes("blocked_attempt"),

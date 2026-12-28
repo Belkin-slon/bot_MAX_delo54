@@ -30,6 +30,7 @@ const USER_AGENT = "Delo54MaxBot/0.1";
 const NSK_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAILY_AUDIT_HOUR_NSK = 6;
 const DAILY_AUDIT_PAGE_SIZE = 10;
+const APPEAL_MAX_LEN = 1000;
 const SERVICE_SLA_BUSINESS_DAYS = {
   "Документы и КП": 3,
   "Управленческий отчёт": 3,
@@ -299,6 +300,7 @@ function loadState() {
     if (!s.consents) s.consents = {};
     if (!s.warnings) s.warnings = {};
     if (!s.blockedUsers) s.blockedUsers = {};
+    if (!s.appeals) s.appeals = {};
     if (!s.msgMap) s.msgMap = {};
     if (!s.msgMapReply) s.msgMapReply = {};
     if (!s.rate) s.rate = {};
@@ -312,6 +314,7 @@ function loadState() {
       consents: {},
       warnings: {},
       blockedUsers: {},
+      appeals: {},
       adminUserId: "",
       msgMap: {},
       msgMapReply: {},
@@ -425,14 +428,15 @@ async function handleSecurityAttempt(peerId, text, mid) {
   if (res.blocked) {
     await send(
       peerId,
-      "🚫 Доступ к боту заблокирован: зафиксирована повторная попытка взлома или получения служебных данных.",
-      undefined,
+      "🚫 Доступ к боту заблокирован: зафиксирована повторная попытка взлома или получения служебных данных.\n\nЕсли ваши действия были случайными, нажмите «✍️ Написать объяснительную» — администратор рассмотрит обращение.",
+      blockedAppealButtons(),
       mid
     );
     await notifyAdmin(
       "🚫 Пользователь " + peerId + " заблокирован (попытка №" + res.count + ").\nЗапрос: " + String(text || "").slice(0, 300),
       peerId,
-      mid
+      mid,
+      [[{ type: "callback", text: "🔓 Разблокировать", payload: "adm:unblock:" + peerId }]]
     );
   } else {
     await send(
@@ -447,6 +451,88 @@ async function handleSecurityAttempt(peerId, text, mid) {
       mid
     );
   }
+}
+
+function blockedAppealButtons() {
+  return [[{ type: "callback", text: "✍️ Написать объяснительную", payload: "appeal:start" }]];
+}
+
+function adminAuditButtons() {
+  const blocked = Object.keys(state.blockedUsers || {}).slice(0, 20);
+  const rows = blocked.map((id) => [
+    { type: "callback", text: "🔓 Разблокировать " + id, payload: "adm:unblock:" + id },
+  ]);
+  rows.push([{ type: "callback", text: "⬅️ В админ-меню", payload: "adm:menu" }]);
+  return rows;
+}
+
+async function sendBlockedNotice(peerId, replyMid) {
+  const appeal = state.appeals && state.appeals[String(peerId)];
+  if (appeal && appeal.status === "pending") {
+    await send(
+      peerId,
+      "⛔ Доступ к боту ограничен. Ваша объяснительная уже передана администратору — ожидайте решения.",
+      undefined,
+      replyMid
+    );
+    return;
+  }
+  await send(
+    peerId,
+    "⛔ Доступ к боту ограничен: зафиксированы подозрительные действия.\n\nЕсли это произошло случайно, нажмите «✍️ Написать объяснительную» и одним сообщением опишите, что произошло. Администратор рассмотрит обращение и сможет разблокировать доступ.",
+    blockedAppealButtons(),
+    replyMid
+  );
+}
+
+async function submitBlockedAppeal(peerId, text, mid) {
+  const clean = String(text || "").trim();
+  if (!clean) {
+    await send(peerId, "Напишите объяснительную текстом одним сообщением (до " + APPEAL_MAX_LEN + " знаков).", undefined, mid);
+    return false;
+  }
+  if (clean.length > APPEAL_MAX_LEN) {
+    await send(
+      peerId,
+      "Слишком длинная объяснительная — сократите до " + APPEAL_MAX_LEN + " знаков и отправьте ещё раз.",
+      undefined,
+      mid
+    );
+    return false;
+  }
+  const existing = state.appeals && state.appeals[String(peerId)];
+  if (existing && existing.status === "pending") {
+    const chat = state.chats[peerId] || {};
+    chat.step = "appeal_sent";
+    state.chats[peerId] = chat;
+    await send(peerId, "Ваша объяснительная уже передана администратору — ожидайте решения.", undefined, mid);
+    return false;
+  }
+  const now = new Date().toISOString();
+  if (!state.appeals) state.appeals = {};
+  state.appeals[String(peerId)] = { text: clean, date: now, status: "pending" };
+  const chat = state.chats[peerId] || {};
+  chat.step = "appeal_sent";
+  state.chats[peerId] = chat;
+  saveState();
+  appendSecurityLog({ date: now, chatId: String(peerId), event: "appeal", text: clean.slice(0, 300) });
+  await send(
+    peerId,
+    "📩 Объяснительная передана администратору. Ожидайте решения — если действия были случайными, доступ восстановят.",
+    undefined,
+    mid
+  );
+  await notifyAdmin(
+    "📩 Объяснительная от заблокированного пользователя " +
+      peerId +
+      ":\n\n" +
+      clean +
+      "\n\nЕсли блокировка случайная, нажмите «🔓 Разблокировать».",
+    peerId,
+    mid,
+    [[{ type: "callback", text: "🔓 Разблокировать", payload: "adm:unblock:" + peerId }]]
+  );
+  return true;
 }
 
 function readChatHistory(chatId, limit) {
@@ -775,7 +861,9 @@ function clientButtons(buttons) {
 }
 
 function menuButtons() {
-  return SERVICES.map((s) => [{ type: "callback", text: s.label, payload: "svc:" + s.id }]);
+  return SERVICES.map((s) => [{ type: "callback", text: s.label, payload: "svc:" + s.id }]).concat([
+    [{ type: "callback", text: "📋 Мои заявки", payload: "my:orders" }],
+  ]);
 }
 
 function servicesOverviewText() {
@@ -852,7 +940,8 @@ function orderSummary(chat) {
 async function send(peerId, text, buttons, replyToMid) {
   const payload = { text: String(text == null ? "" : text).slice(0, 4000) };
   const isAdminPeer = !!adminId() && String(peerId) === adminId();
-  const effectiveButtons = isAdminPeer ? (buttons || []) : clientButtons(buttons);
+  const isBlockedPeer = !isAdminPeer && isBlocked(peerId);
+  const effectiveButtons = isAdminPeer || isBlockedPeer ? (buttons || []) : clientButtons(buttons);
   if (effectiveButtons.length) payload.attachments = [keyboardAttachment(effectiveButtons)];
   if (replyToMid) payload.link = { type: "reply", mid: String(replyToMid) };
   try {
@@ -907,10 +996,10 @@ async function sendFile(peerId, token, caption, replyToMid) {
   return null;
 }
 
-async function notifyAdmin(text, clientId, clientMid) {
+async function notifyAdmin(text, clientId, clientMid, buttons) {
   const admin = adminId();
   if (!admin) return null;
-  const res = await send(admin, text);
+  const res = await send(admin, text, buttons);
   const mid = res && res.message && res.message.body ? res.message.body.mid : null;
   if (mid) {
     state.msgMap[mid] = String(clientId);
@@ -1290,6 +1379,29 @@ function adminOrdersText() {
   return title + "\n" + lines.join("\n");
 }
 
+function clientOrdersText(peerId) {
+  const orders = readOrders().filter((o) => String(o.chatId) === String(peerId));
+  if (!orders.length) return "📋 Ваши заявки: заявок пока нет.";
+  const shown = orders.slice(-10).reverse();
+  const title =
+    orders.length > shown.length
+      ? "📋 Ваши заявки (показаны последние " + shown.length + " из " + orders.length + "):"
+      : "📋 Ваши заявки (" + orders.length + "):";
+  const lines = shown.map(
+    (o) =>
+      "• " +
+      o.id +
+      " — " +
+      o.service +
+      (o.price ? " (" + o.price + ")" : "") +
+      " — " +
+      orderStatusLabel(o) +
+      " — " +
+      formatNskDateTime(o.date || "")
+  );
+  return title + "\n" + lines.join("\n");
+}
+
 function adminListButtons() {
   const orders = readOrders().slice(-10).reverse();
   const rows = orders.map((o) => [
@@ -1349,6 +1461,8 @@ function adminAuditText() {
     blocked_attempt: "попытка заблокированного",
     blocked_callback: "callback заблокированного",
     blocked_bot_started: "bot_started заблокированного",
+    appeal: "объяснительная",
+    unblocked: "разблокировка",
   };
   const lines = events.map((e) => {
     const label = labels[e.event] || e.event || "событие";
@@ -1452,6 +1566,7 @@ async function handleBotStarted(update) {
   if (!ADMIN_USER_ID && !state.adminUserId) state.adminUserId = peerId;
   if (peerId !== adminId() && isBlocked(peerId)) {
     appendSecurityLog({ date: new Date().toISOString(), chatId: peerId, event: "blocked_bot_started", text: "bot_started" });
+    await sendBlockedNotice(peerId, null);
     return;
   }
   if (peerId === adminId()) {
@@ -1477,12 +1592,17 @@ async function handleMessage(msg) {
   const isAdmin = !!adminId() && peerId === adminId();
 
   if (!isAdmin && isBlocked(peerId)) {
+    if (chat.step === "appeal" && text && !text.startsWith("/")) {
+      await submitBlockedAppeal(peerId, text, mid);
+      return;
+    }
     appendSecurityLog({
       date: new Date().toISOString(),
       chatId: peerId,
       event: "blocked_attempt",
       text: String(text || "").slice(0, 300),
     });
+    await sendBlockedNotice(peerId, mid);
     return;
   }
   if (!isAdmin && isSecurityAttempt(text)) {
@@ -1591,7 +1711,7 @@ async function handleMessage(msg) {
       return;
     }
     if (text === "/audit") {
-      await send(peerId, adminAuditText(), adminBackButtons(), mid);
+      await send(peerId, adminAuditText(), adminAuditButtons(), mid);
       return;
     }
     if (text === "/test") {
@@ -1818,12 +1938,35 @@ async function handleCallback(cbUpdate) {
   const origMid = origMsg && origMsg.body ? origMsg.body.mid : null;
 
   if (!isAdmin && isBlocked(peerId)) {
+    if (data === "appeal:start") {
+      try {
+        await api("POST", "/answers", { callback_id: cb.callback_id }, {});
+      } catch (e) {
+        console.error("MAX ответ на callback:", e.message);
+      }
+      const existingAppeal = state.appeals && state.appeals[String(peerId)];
+      if (existingAppeal && existingAppeal.status === "pending") {
+        await sendBlockedNotice(peerId, origMid);
+        return;
+      }
+      const bchat = state.chats[peerId] || {};
+      bchat.step = "appeal";
+      state.chats[peerId] = bchat;
+      await send(
+        peerId,
+        "✍️ Напишите объяснительную одним сообщением (до " + APPEAL_MAX_LEN + " знаков): что вы делали и почему это произошло случайно.",
+        undefined,
+        origMid
+      );
+      return;
+    }
     appendSecurityLog({
       date: new Date().toISOString(),
       chatId: String(peerId),
       event: "blocked_callback",
       text: String(data).slice(0, 200),
     });
+    await sendBlockedNotice(peerId, origMid);
     return;
   }
   if (!isAdmin && String(data).startsWith("adm:")) {
@@ -1872,6 +2015,11 @@ async function handleCallback(cbUpdate) {
     return;
   }
 
+  if (data === "my:orders") {
+    await send(peerId, clientOrdersText(peerId), isAdmin ? adminBackButtons() : undefined, origMid);
+    return;
+  }
+
   if (isAdmin && data.startsWith("adm:")) {
     const action = data.slice(4);
     if (action === "menu" || action === "help") {
@@ -1892,7 +2040,37 @@ async function handleCallback(cbUpdate) {
       return;
     }
     if (action === "audit") {
-      await send(peerId, adminAuditText(), adminBackButtons(), origMid);
+      await send(peerId, adminAuditText(), adminAuditButtons(), origMid);
+      return;
+    }
+    if (action.startsWith("unblock:")) {
+      const userId = action.slice("unblock:".length);
+      if (!userId) return;
+      const wasBlocked = isBlocked(userId);
+      if (state.blockedUsers) delete state.blockedUsers[userId];
+      if (state.warnings) delete state.warnings[userId];
+      if (state.appeals) delete state.appeals[userId];
+      if (state.chats) delete state.chats[userId];
+      saveState();
+      appendSecurityLog({
+        date: new Date().toISOString(),
+        chatId: String(userId),
+        event: "unblocked",
+        text: "разблокирован администратором",
+      });
+      await send(
+        peerId,
+        wasBlocked
+          ? "🔓 Пользователь " + userId + " разблокирован. Предупреждения сброшены."
+          : "Пользователь " + userId + " уже не заблокирован.",
+        adminAuditButtons(),
+        origMid
+      );
+      if (wasBlocked) {
+        await send(userId, "✅ Блокировка снята. Доступ к боту восстановлен.", undefined, null);
+        if (!hasConsent(userId)) await sendConsentPrompt(userId, null);
+        else await startClientFlow(userId, null);
+      }
       return;
     }
     if (action.startsWith("order:")) {
@@ -2205,6 +2383,7 @@ function __resetStateForTests() {
     consents: {},
     warnings: {},
     blockedUsers: {},
+    appeals: {},
     adminUserId: "",
     msgMap: {},
     msgMapReply: {},
