@@ -45,8 +45,15 @@ let caCertificates = null;
 function getCa() {
   if (caCertificates !== null) return caCertificates || undefined;
   const extra = readTextFile(MAX_CA_FILE);
-  caCertificates = extra ? [...tls.rootCertificates, extra] : false;
-  return caCertificates || undefined;
+  if (!extra) {
+    caCertificates = false;
+    return undefined;
+  }
+  // В одном файле может быть несколько PEM-сертификатов (корневой и промежуточный):
+  // Node читает из строки только первый, поэтому разбиваем на отдельные элементы массива.
+  const certs = extra.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g) || [extra];
+  caCertificates = [...tls.rootCertificates, ...certs];
+  return caCertificates;
 }
 
 function sleep(ms) {
