@@ -1973,10 +1973,12 @@ async function handleMessage(msg) {
   await send(peerId, "Чтобы начать заново, нажмите кнопку ниже.", startOverButtons(), mid);
 }
 
-async function answerCallback(cb, notification = "Принято") {
+async function answerCallback(cb) {
   if (!cb || !cb.callback_id) return;
   try {
-    await api("POST", "/answers", { callback_id: cb.callback_id }, { notification });
+    // message: {} подтверждает callback без одноразового уведомления;
+    // пустое тело MAX API отклоняет.
+    await api("POST", "/answers", { callback_id: cb.callback_id }, { message: {} });
   } catch (e) {
     console.error("MAX ответ на callback:", e.message);
   }

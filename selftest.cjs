@@ -220,10 +220,11 @@ async function main() {
   assert.strictEqual(answerCall.method, "POST");
   assert.strictEqual(String(answerCall.query.callback_id), "cb-consent:accept");
   assert.ok(
-    answerCall.body && typeof answerCall.body.notification === "string" && answerCall.body.notification.trim().length > 0,
+    answerCall.body && typeof answerCall.body.message === "object" && !Array.isArray(answerCall.body.message),
     JSON.stringify(answerCall.body)
   );
-  ok("callback: POST /answers передаёт callback_id в query и непустой notification в теле");
+  assert.strictEqual(answerCall.body.notification, undefined);
+  ok("callback: POST /answers подтверждает нажатие без всплывающего notification");
   const consentState = bot.__getStateForTests().consents["111"];
   assert.ok(consentState && consentState.version === "1.0" && consentState.acceptedAt, JSON.stringify(consentState));
   assert.strictEqual(bot.__getStateForTests().chats["111"].step, "choose");
