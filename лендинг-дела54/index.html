@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дело 54 — цифровой офис для малого бизнеса | Стратегия запуска</title>
+<meta name="description" content="Стратегия запуска «Дело 54»: рынок, сегменты, оффер, каналы трафика, план на 30/60/90 дней, экономика, метрики и риски.">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+:root{
+  --navy-950:#05111e;
+  --navy-900:#081a2d;
+  --navy-800:#102b45;
+  --navy-700:#173b5d;
+  --paper:#f4f0e7;
+  --paper-bright:#fffdf8;
+  --paper-deep:#e9e2d5;
+  --ink:#0b1c2d;
+  --ink-soft:#405365;
+  --muted:#566778;
+  --line:rgba(11,28,45,.14);
+  --line-light:rgba(255,255,255,.14);
+  --amber:#f3b655;
+  --amber-ink:#9e5b00;
+  --blue:#4d8ef7;
+  --blue-deep:#1b5fd1;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --page:min(1180px,calc(100% - 48px));
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
+::selection{background:var(--amber);color:var(--navy-950)}
+a{color:inherit}
+button{font:inherit}
+img{max-width:100%;display:block}
+h1,h2,h3,h4,p,blockquote,ul,ol{margin-top:0}
+.wrap{width:var(--page);margin-inline:auto}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:16px;top:-80px;z-index:1200;background:var(--amber);color:var(--navy-950);padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none;transition:top .2s}
+.skip-link:focus{top:12px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:1150;pointer-events:none}
+.progress span{display:block;height:100%;width:100%;background:var(--amber);transform:scaleX(0);transform-origin:0 50%}
+
+/* Header */
+.site-header{position:fixed;inset:0 0 auto 0;z-index:1000;border-bottom:1px solid transparent;transition:background .25s ease,border-color .25s ease,backdrop-filter .25s ease}
+.site-header.scrolled{background:rgba(5,17,30,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-color:rgba(255,255,255,.1)}
+.header-inner{width:var(--page);margin-inline:auto;min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;flex:0 0 auto}
+.brand img{width:38px;height:38px;border-radius:10px;object-fit:cover;background:var(--paper)}
+.brand-txt{display:flex;flex-direction:column;line-height:1}
+.brand-txt strong{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.brand-txt small{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#9db1c4;margin-top:4px}
+.nav{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+.nav a{color:#bbcbda;text-decoration:none;font-size:13px;font-weight:600;padding:8px 11px;border-radius:999px;transition:background .2s,color .2s}
+.nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nav a.active{color:var(--navy-950);background:var(--amber)}
+.menu-btn{display:none;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(255,255,255,.06);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.mobile-nav{display:none;position:fixed;z-index:999;top:82px;left:16px;right:16px;background:#0b2035;border:1px solid var(--line-light);border-radius:20px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.mobile-nav:not([hidden]){display:grid}
+.mobile-nav a{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-radius:12px;color:#e7eff7;text-decoration:none;font-size:15px;font-weight:600}
+.mobile-nav a::after{content:"→";color:var(--amber)}
+.mobile-nav a:hover,.mobile-nav a:focus-visible{background:rgba(255,255,255,.08)}
+
+/* Shared */
+.eyebrow,.kicker{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px}
+.eyebrow{color:var(--amber)}
+.kicker{color:var(--amber-ink)}
+.kicker::before{content:"";width:26px;height:1px;background:currentColor;flex:0 0 auto}
+.section{padding:108px 0;position:relative}
+.section-head{margin-bottom:44px}
+.section-head.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);align-items:end;gap:48px}
+.section h2{font-size:clamp(37px,5vw,64px);line-height:.98;letter-spacing:-.045em;font-weight:800;margin-bottom:18px;text-wrap:balance}
+.section-intro{font-size:17px;line-height:1.58;color:var(--ink-soft);max-width:470px;margin-bottom:0}
+.section-dark{background:var(--navy-950);color:#f7f3ea}
+.section-dark .kicker{color:var(--amber)}
+.section-dark .section-intro{color:#aebfd0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 19px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:800;line-height:1.2;transition:transform .2s ease,background .2s ease,color .2s ease,border-color .2s ease}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:var(--amber);color:var(--navy-950)}
+.btn-primary:hover{background:#ffca78}
+.btn-ghost{color:#fff;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.03)}
+.btn-ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.42)}
+.link-underline{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.js .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease;transition-delay:var(--delay,0ms)}
+.js .reveal.in{opacity:1;transform:none}
+
+/* Hero */
+.hero{--mx:74%;--my:24%;position:relative;overflow:clip;color:#f7f3ea;background:radial-gradient(680px 460px at var(--mx) var(--my),rgba(243,182,85,.16),transparent 66%),radial-gradient(760px 620px at 6% 104%,rgba(77,142,247,.14),transparent 64%),var(--navy-950)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:72px 72px;-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 88%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 88%)}
+.hero-inner{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(390px,.9fr);gap:44px;align-items:center;padding:148px 0 64px}
+.hero h1{font-size:clamp(46px,5.8vw,76px);line-height:.95;letter-spacing:-.055em;font-weight:800;margin-bottom:24px;text-wrap:balance}
+.hero h1 .accent{color:var(--amber)}
+.hero-lede{font-size:clamp(17px,1.5vw,20px);line-height:1.55;color:#bdcad8;max-width:590px;margin-bottom:26px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.hero-chips{display:flex;flex-wrap:wrap;gap:8px}
+.hero-chip{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#c8d5e2;border-radius:999px;padding:7px 12px;font-size:12px;line-height:1.35}
+.hero-stage{position:relative;width:100%;max-width:510px;min-height:530px;justify-self:end;display:flex;align-items:center;justify-content:center;perspective:1200px}
+.ghost-54{position:absolute;z-index:0;right:-56px;top:-58px;font-weight:900;font-size:clamp(210px,19vw,300px);line-height:.8;letter-spacing:-.1em;color:transparent;-webkit-text-stroke:1px rgba(243,182,85,.24);pointer-events:none;user-select:none}
+.stage-window{position:relative;z-index:1;width:100%;padding:18px;border-radius:30px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(145deg,rgba(16,43,69,.96),rgba(5,18,32,.98));box-shadow:0 38px 90px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.08);transform:rotateY(-5deg) rotateX(1.2deg);transition:transform .5s ease}
+.stage-window:hover{transform:rotateY(-1deg) rotateX(0)}
+.window-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px 14px}
+.window-brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+.window-brand img{width:25px;height:25px;border-radius:7px;object-fit:cover}
+.window-status{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber)}
+.window-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(243,182,85,.13)}
+.chat-line{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;margin-bottom:14px;border:1px solid rgba(255,255,255,.09);border-radius:16px 16px 16px 4px;background:rgba(255,255,255,.055)}
+.chat-avatar{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--navy-900);font-size:13px;font-weight:800}
+.chat-meta{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#8fa6bb}
+.chat-line p{margin:3px 0 0;font-size:14px;line-height:1.4;color:#edf3f9}
+.doc-sheet{margin:0 4px 14px 18px;padding:20px 22px 17px;border-radius:16px;background:#faf6ed;color:var(--ink);box-shadow:0 16px 32px rgba(0,0,0,.2);transform:rotate(-1.4deg)}
+.doc-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:#5d6d7c}
+.doc-status{padding:3px 8px;border-radius:999px;background:var(--amber);color:var(--navy-950);font-family:var(--sans);font-size:10px;font-weight:800;letter-spacing:0;text-transform:none}
+.doc-sheet h3{margin:12px 0 13px;font-size:24px;line-height:1.08;letter-spacing:-.04em;font-weight:800}
+.doc-row{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid rgba(11,28,45,.11);font-size:12px}
+.doc-row span{color:#617182}
+.doc-row strong{font-weight:800}
+.doc-signature{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;font-weight:800}
+.doc-signature span{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--amber);font-size:11px}
+.chat-reply{display:flex;align-items:flex-start;gap:9px;padding:0 6px 4px;color:#dce7f2;font-size:13px;line-height:1.45}
+.chat-reply span{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--amber);color:var(--navy-950);font-size:11px;font-weight:800}
+.chat-reply p{margin:0}
+.float-card{position:absolute;z-index:2;display:flex;flex-direction:column;gap:3px;max-width:178px;padding:12px 15px;border-radius:18px;box-shadow:0 16px 36px rgba(0,0,0,.28)}
+.float-card strong{font-size:21px;line-height:1;letter-spacing:-.03em;font-weight:800}
+.float-card span{font-size:11px;line-height:1.35;opacity:.8}
+.float-duration{top:-20px;right:0;background:var(--amber);color:var(--navy-950)}
+.float-model{bottom:-34px;left:18px;background:#0e2943;border:1px solid rgba(255,255,255,.17);color:#fff}
+.hero-stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line-light)}
+.hero-stat{padding:25px 22px 32px 0;border-right:1px solid var(--line-light)}
+.hero-stat+.hero-stat{padding-left:22px}
+.hero-stat:last-child{border-right:0}
+.hero-stat strong{display:block;margin-bottom:6px;font-size:clamp(25px,2.4vw,35px);line-height:1.03;letter-spacing:-.04em;font-weight:800;color:#fff}
+.hero-stat span{display:block;max-width:225px;font-size:12px;line-height:1.45;color:#91a7ba}
+.marquee{overflow:hidden;background:var(--amber);color:var(--navy-950);border-top:1px solid rgba(5,17,30,.15);border-bottom:1px solid rgba(5,17,30,.15)}
+.marquee-track{display:flex;width:max-content;animation:marquee 34s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee-group{display:flex;align-items:center;gap:22px;padding:15px 22px;white-space:nowrap;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.marquee-group span{display:inline-flex;align-items:center;gap:22px}
+.marquee-group span::after{content:"✦";font-size:12px}
+@keyframes marquee{to{transform:translateX(-50%)}}
+
+/* Thesis */
+.thesis{background:var(--paper)}
+.thesis-statement{font-size:clamp(28px,3.4vw,48px);line-height:1.08;letter-spacing:-.04em;font-weight:750;max-width:1000px;margin-bottom:38px}
+.thesis-statement .mark{color:var(--amber-ink)}
+.thesis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.thesis-card{position:relative;display:flex;flex-direction:column;min-height:250px;padding:24px;border:1px solid var(--line);border-radius:22px;background:rgba(255,253,248,.55)}
+.thesis-card .num{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);margin-bottom:auto}
+.thesis-card h3{font-size:clamp(21px,2vw,27px);line-height:1.1;letter-spacing:-.035em;margin:30px 0 10px;font-weight:800}
+.thesis-card p{font-size:14.5px;line-height:1.55;color:var(--ink-soft);margin-bottom:0}
+.thesis-card.dark{background:var(--navy-900);border-color:transparent;color:#fff}
+.thesis-card.dark .num{color:var(--amber)}
+.thesis-card.dark p{color:#b8c9da}
+.thesis-disclaimer{display:flex;align-items:flex-start;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.55}
+.thesis-disclaimer .mark{flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid currentColor;font-family:var(--mono);font-size:10px;font-weight:700}
+.thesis-disclaimer p{margin:0;max-width:860px}
+
+/* Market */
+.market{background:var(--paper-bright);border-top:1px solid var(--line)}
+.market-grid{display:grid;grid-template-columns:1.06fr .94fr;gap:18px}
+.market-card{position:relative;display:flex;flex-direction:column;overflow:hidden;min-height:420px;padding:30px;border:1px solid var(--line);border-radius:28px}
+.market-amber{background:var(--amber);color:var(--navy-950);border-color:rgba(11,28,45,.16)}
+.market-dark{background:var(--navy-900);color:#f7f3ea;border-color:transparent}
+.card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;opacity:.76;margin-bottom:28px}
+.card-meta .dot{width:4px;height:4px;border-radius:50%;background:currentColor}
+.big-number{font-size:clamp(64px,7.2vw,108px);line-height:.83;letter-spacing:-.07em;font-weight:800;margin-bottom:16px}
+.big-number span{font-size:.3em;letter-spacing:-.02em;font-weight:700;white-space:nowrap}
+.stat-caption{font-size:18px;line-height:1.32;font-weight:650;max-width:410px;margin-bottom:20px}
+.growth-row{display:flex;align-items:flex-start;gap:14px;padding-top:16px;border-top:1px solid rgba(11,28,45,.22)}
+.growth-row strong{flex:0 0 auto;font-size:27px;line-height:1;letter-spacing:-.04em;font-weight:800}
+.growth-row span{font-size:12.5px;line-height:1.48;max-width:290px}
+.source-note{margin-top:auto;padding-top:18px;font-size:12px;line-height:1.55;opacity:.8}
+.source-note a{text-decoration:underline;text-underline-offset:2px;font-weight:650}
+.reach{margin-bottom:16px}
+.reach-label{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#91a7ba;margin-bottom:8px}
+.reach-label strong{font-family:var(--sans);font-size:22px;letter-spacing:-.03em;color:#fff}
+.reach-bar{height:8px;background:rgba(255,255,255,.13);border-radius:99px;overflow:hidden}
+.reach-bar span{display:block;height:100%;width:70%;border-radius:inherit;background:linear-gradient(90deg,var(--blue),var(--amber))}
+.market-vk-note{margin-top:auto;padding-top:16px;border-top:1px solid var(--line-light);font-size:12.5px;line-height:1.55;color:#b6c6d6}
+.market-vk-note strong{color:#fff}
+.market-insight{display:grid;grid-template-columns:.8fr 1.2fr;gap:34px;align-items:start;margin-top:18px;padding:28px 32px;border:1px solid var(--line);border-radius:22px;background:var(--paper)}
+.market-insight h3{font-size:clamp(21px,2.1vw,29px);line-height:1.1;letter-spacing:-.035em;font-weight:800;margin-bottom:0}
+.market-insight p{font-size:15px;line-height:1.62;color:var(--ink-soft);margin-bottom:14px}
+.market-sources{display:flex;flex-wrap:wrap;gap:8px}
+.market-sources a{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;font-weight:700;text-decoration:none;color:var(--ink)}
+.market-sources a:hover{background:var(--amber);border-color:var(--amber);color:var(--navy-950)}
+.market-notes{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px}
+.note-block{padding-left:18px;border-left:2px solid var(--amber)}
+.note-block:last-child{border-left-color:var(--blue-deep)}
+.note-block .mini-label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-weight:700}
+.note-block p{margin:0;font-size:14px;line-height:1.55;color:var(--ink-soft)}
+
+/* Segments */
+.segments{background:var(--paper-bright)}
+.segments-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.segment{display:flex;flex-direction:column;gap:16px;min-height:360px;padding:28px;border:1px solid var(--line);border-radius:24px;background:var(--paper);transition:transform .25s ease,border-color .25s ease}
+.segment:hover{transform:translateY(-4px);border-color:rgba(11,28,45,.32)}
+.segment-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.segment-index{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.segment-badge{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:var(--paper-bright);border:1px solid var(--line);font-size:11px;font-weight:700;line-height:1.2;color:var(--ink)}
+.segment h3{font-size:clamp(26px,2.5vw,36px);line-height:1.03;letter-spacing:-.045em;margin:6px 0 0;font-weight:800}
+.segment-size{font-size:14px;color:var(--muted);margin:-8px 0 0}
+.segment-block h4{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.segment-block p{font-size:14.5px;line-height:1.55;color:var(--ink-soft);margin:0}
+.segment-foot{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:auto;padding-top:18px;border-top:1px solid var(--line)}
+.segment-foot span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.segment-foot strong{font-size:20px;line-height:1.1;letter-spacing:-.03em;font-weight:800}
+.segment.segment-main{background:var(--navy-900);color:#fff;border-color:transparent}
+.segment-main .segment-index{color:var(--amber)}
+.segment-main .segment-badge{background:var(--amber);border-color:transparent;color:var(--navy-950)}
+.segment-main .segment-size,.segment-main .segment-block h4,.segment-main .segment-foot span{color:#9eb3c7}
+.segment-main .segment-block p{color:#c0cfde}
+.segment-main .segment-foot{border-color:var(--line-light)}
+.segment-partner{background:linear-gradient(135deg,#edf3fb,#fffdf8 72%)}
+.partner-strip{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.partner-strip span{padding:5px 9px;border-radius:8px;background:rgba(11,28,45,.06);font-size:11.5px;line-height:1.3;font-weight:600}
+.partner-note{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:13px;line-height:1.5;font-weight:650}
+
+/* Offer */
+.offer{background:radial-gradient(600px 440px at 0 0,rgba(243,182,85,.14),transparent 65%),radial-gradient(620px 520px at 100% 100%,rgba(77,142,247,.13),transparent 65%),var(--navy-950);overflow:clip}
+.offer-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center}
+.offer h2{margin-bottom:26px}
+.offer h2 .accent{color:var(--amber)}
+.offer-quote{margin:0 0 28px;padding-left:24px;border-left:3px solid var(--amber);font-size:clamp(20px,2vw,28px);line-height:1.34;letter-spacing:-.02em;color:#fff;font-weight:600}
+.offer-quote .muted{color:#9eb2c4;font-weight:400}
+.proof-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.proof-list li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.48;color:#c3d1de}
+.proof-list .check{flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:rgba(243,182,85,.16);color:var(--amber);font-size:11px;font-weight:800}
+.proof-list strong{color:#fff}
+.price-board{position:relative;padding:28px;border-radius:26px;background:var(--paper-bright);color:var(--ink);box-shadow:0 28px 70px rgba(0,0,0,.34);transform:rotate(1deg)}
+.price-board-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.price-chip{padding:4px 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:9px;color:var(--ink)}
+.price-list{list-style:none;padding:0;margin:0}
+.price-list li{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:17px 0;border-bottom:1px solid var(--line)}
+.price-list li>span:first-child{max-width:250px;font-size:14.5px;line-height:1.38;font-weight:650}
+.price-val{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;line-height:1}
+.price-val small{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.price-val strong{font-size:21px;letter-spacing:-.035em;font-weight:800}
+.lead-magnet{display:flex;align-items:flex-start;gap:13px;margin-top:18px;padding:15px 16px;border-radius:16px;background:var(--amber);color:var(--navy-950)}
+.lead-mark{flex:0 0 auto;display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:var(--navy-950);color:var(--amber);font-size:14px;font-weight:800}
+.lead-magnet .lead-label{display:block;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px;opacity:.75}
+.lead-magnet p{margin:0;font-size:13px;line-height:1.45;font-weight:500}
+.lead-magnet p strong{font-weight:800}
+
+/* Traffic */
+.traffic{background:var(--paper)}
+.traffic-route{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:28px;padding:15px 18px;border-radius:18px;background:#e8eef6;border:1px solid #d5e0ec}
+.route-label{display:block;margin-bottom:5px;font-family:var(--mono);font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.route-nodes{display:flex;flex-wrap:wrap;gap:5px}
+.route-nodes span{padding:5px 8px;border-radius:7px;background:var(--paper-bright);border:1px solid #d4dfec;font-size:11.5px;font-weight:700}
+.route-arrow{font-size:18px;font-weight:700;color:var(--amber-ink)}
+.route-step{padding:8px 11px;border-radius:9px;border:1px dashed #bfd0e2;font-size:12px;line-height:1.3;font-weight:650;color:var(--ink-soft)}
+.route-step.max{background:var(--navy-900);border-style:solid;border-color:transparent;color:#fff}
+.channel-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.channel{padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--paper-bright)}
+.channel.priority-1{grid-column:1/-1;padding:30px;border-color:rgba(158,91,0,.28);background:linear-gradient(135deg,#fff8eb,#fffdf8 58%)}
+.channel-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
+.channel-num{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--amber);color:var(--navy-950);font-family:var(--mono);font-size:11px;font-weight:800}
+.channel-head h3{font-size:23px;line-height:1.08;letter-spacing:-.035em;margin:2px 0 0;font-weight:800}
+.channel-tag{margin-left:auto;flex:0 0 auto;padding:5px 9px;border-radius:999px;border:1px solid var(--line);font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.channel-cols{display:grid;grid-template-columns:1.05fr .95fr;gap:30px}
+.channel h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px;font-size:15px;margin:0 0 10px;font-weight:800}
+.channel h4 small{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.03em;color:var(--muted)}
+.channel p{font-size:13.5px;line-height:1.55;color:var(--ink-soft);margin-bottom:9px}
+.channel p:last-child{margin-bottom:0}
+.channel strong{color:var(--ink)}
+.keyword-cloud{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 13px}
+.keyword-cloud span{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:rgba(255,253,248,.7);font-size:11.5px;line-height:1.3;color:var(--ink-soft)}
+.channel-stack{display:grid;gap:10px}
+.mini-channel{padding:14px 15px;border:1px solid var(--line);border-radius:15px;background:rgba(255,253,248,.68)}
+.mini-channel strong{display:block;font-size:14px;line-height:1.3;margin-bottom:5px}
+.mini-channel p{font-size:12.5px;line-height:1.48;margin:0}
+.channel-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.channel-list li{position:relative;padding-left:18px;font-size:13.5px;line-height:1.5;color:var(--ink-soft)}
+.channel-list li::before{content:"→";position:absolute;left:0;top:0;color:var(--amber-ink);font-weight:700}
+.channel-list strong{display:block;color:var(--ink);font-size:14px}
+.partner-terms{margin-top:15px;padding:13px 14px;border-radius:14px;background:var(--amber);color:var(--navy-950);font-size:13px;line-height:1.48;font-weight:650}
+.partner-terms strong{color:inherit;font-weight:800}
+.partner-count{margin-top:9px;padding-left:13px;border-left:2px solid var(--amber-ink);font-size:13px;line-height:1.48;color:var(--ink-soft)}
+.seo-topics{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 13px}
+.seo-topics span{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);font-size:11.5px;line-height:1.3}
+
+/* Plan */
+.plan{background:var(--paper-deep);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.roadmap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;position:relative}
+.phase{display:flex;flex-direction:column;padding:25px;border:1px solid var(--line);border-radius:24px;background:var(--paper-bright);min-height:380px}
+.phase:last-child{background:var(--navy-900);color:#fff;border-color:transparent}
+.phase-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.phase:last-child .phase-top{border-color:var(--line-light)}
+.phase-time{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--amber-ink)}
+.phase:last-child .phase-time{color:var(--amber)}
+.phase-step{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--muted)}
+.phase:last-child .phase-step{color:#9fb4c7}
+.phase h3{font-size:22px;line-height:1.1;letter-spacing:-.035em;margin-bottom:16px;font-weight:800}
+.phase-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.phase-list li{position:relative;padding-left:17px;font-size:13.5px;line-height:1.48;color:var(--ink-soft)}
+.phase-list li::before{content:"";position:absolute;left:0;top:.47em;width:6px;height:6px;border:1px solid currentColor;border-radius:50%;opacity:.75}
+.phase:last-child .phase-list li{color:#c3d0dd}
+.phase:last-child .phase-list li::before{border-color:var(--amber);background:var(--amber);opacity:1}
+.phase-list strong{color:var(--ink);font-weight:750}
+.phase:last-child .phase-list strong{color:#fff}
+.budget-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.phase-list .budget-row{padding-left:0}
+.phase-list .budget-row::before{display:none}
+.budget-row span{font-size:12.5px;color:#c3d0dd}
+.budget-row strong{font-size:13.5px;color:var(--amber);white-space:nowrap}
+.phase-foot{margin-top:auto;padding-top:16px;font-size:12px;line-height:1.45;color:var(--muted)}
+.phase:last-child .phase-foot{color:#9eb2c4}
+
+/* Economics */
+.economics{background:var(--paper-bright)}
+.econ-grid{display:grid;grid-template-columns:1.05fr .9fr 1.05fr;grid-template-areas:"check cac cpl" "conv conv cpl";gap:16px}
+.econ-card{padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--paper)}
+.econ-label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:16px}
+.econ-card h3{font-size:17px;line-height:1.25;margin-bottom:10px;letter-spacing:-.02em;font-weight:800}
+.econ-big{display:block;font-size:clamp(39px,4.2vw,58px);line-height:.95;letter-spacing:-.055em;font-weight:800;margin-bottom:12px}
+.econ-big small{font-size:.35em;letter-spacing:-.02em;font-weight:700;white-space:nowrap}
+.econ-card p{font-size:13px;line-height:1.5;color:var(--ink-soft);margin-bottom:0}
+.econ-formula{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9.5px;line-height:1.4;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.econ-formula b{padding:4px 7px;border-radius:6px;background:var(--navy-900);color:var(--amber);font-size:9px;letter-spacing:.06em}
+.econ-check{grid-area:check;background:var(--amber);color:var(--navy-950);border-color:rgba(11,28,45,.16)}
+.econ-check .econ-label,.econ-check p{color:rgba(11,28,45,.72)}
+.econ-cac{grid-area:cac}
+.econ-cpl{grid-area:cpl;display:flex;flex-direction:column}
+.econ-conv{grid-area:conv;background:var(--navy-900);color:#fff;border-color:transparent}
+.econ-conv .econ-label,.econ-conv p{color:#9fb3c6}
+.cpl-rows{display:grid;gap:18px;margin:8px 0 18px}
+.cpl-item .cpl-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:7px}
+.cpl-item span{font-size:12px;color:var(--ink-soft)}
+.cpl-item strong{font-size:19px;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.cpl-bar,.conv-bar{height:7px;border-radius:99px;background:rgba(11,28,45,.1);overflow:hidden}
+.cpl-bar i{display:block;height:100%;border-radius:inherit;background:var(--amber)}
+.cpl-item:first-child .cpl-bar i{width:32%}
+.cpl-item:last-child .cpl-bar i{width:40%}
+.conv-rows{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:10px 0 4px}
+.conv-item span{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:12.5px;color:#b8c8d8;margin-bottom:8px}
+.conv-item strong{font-size:27px;line-height:1;letter-spacing:-.04em;color:#fff;white-space:nowrap}
+.conv-bar{background:rgba(255,255,255,.14)}
+.conv-bar i{display:block;height:100%;border-radius:inherit;background:var(--amber)}
+.conv-item:first-child .conv-bar i{width:58%}
+.conv-item:last-child .conv-bar i{width:25%}
+.ltv-banner{display:flex;align-items:flex-start;gap:15px;margin-top:16px;padding:19px 22px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.ltv-mark{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--navy-900);color:var(--amber);font-family:var(--mono);font-size:14px;font-weight:800}
+.ltv-banner p{margin:0;font-size:14px;line-height:1.55;color:var(--ink-soft);max-width:870px}
+.ltv-banner strong{color:var(--ink)}
+
+/* Metrics */
+.metrics-section{background:var(--paper)}
+.metrics-board{padding:44px;border-radius:30px;background:radial-gradient(560px 380px at 100% 0,rgba(77,142,247,.14),transparent 65%),var(--navy-900);color:#fff;overflow:hidden}
+.metrics-head{display:grid;grid-template-columns:1fr .8fr;gap:36px;align-items:end;margin-bottom:30px}
+.metrics-head h2{margin-bottom:0;color:#fff}
+.metrics-head h2 .accent{color:var(--amber)}
+.metrics-head p{margin:0;color:#aabccd;font-size:15px;line-height:1.55}
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.metric-cell{display:flex;flex-direction:column;min-height:145px;padding:17px;border:1px solid rgba(255,255,255,.11);border-radius:15px;background:rgba(255,255,255,.035)}
+.metric-num{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:#819ab1;margin-bottom:auto}
+.metric-cell strong{display:block;font-size:17px;line-height:1.16;letter-spacing:-.025em;margin:20px 0 6px;font-weight:750}
+.metric-cell p{margin:0;font-size:12px;line-height:1.42;color:#9eb3c6}
+.metric-cell.highlight{grid-column:span 2;background:var(--amber);color:var(--navy-950);border-color:transparent}
+.metric-cell.highlight .metric-num,.metric-cell.highlight p{color:rgba(11,28,45,.7)}
+.metric-cell.highlight strong{font-size:22px}
+
+/* Risks */
+.risks{background:var(--paper-bright)}
+.risk-list{border-top:1px solid var(--line)}
+.risk-row{display:grid;grid-template-columns:42px minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start;padding:23px 0;border-bottom:1px solid var(--line)}
+.risk-num{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--amber-ink);padding-top:4px}
+.risk-row h3{font-size:clamp(18px,1.9vw,23px);line-height:1.16;letter-spacing:-.03em;margin:0;font-weight:800}
+.risk-action{display:flex;align-items:flex-start;gap:10px;margin:0;font-size:14px;line-height:1.55;color:var(--ink-soft)}
+.risk-action::before{content:"→";flex:0 0 auto;color:var(--amber-ink);font-weight:800}
+.risk-action strong{color:var(--ink)}
+
+/* Closing & footer */
+.closing{position:relative;overflow:clip;background:radial-gradient(650px 480px at 86% 10%,rgba(243,182,85,.14),transparent 66%),var(--navy-950);color:#f7f3ea;padding:112px 0}
+.closing::after{content:"54";position:absolute;right:4%;bottom:-17%;font-size:clamp(240px,32vw,500px);line-height:.8;font-weight:900;letter-spacing:-.12em;color:transparent;-webkit-text-stroke:1px rgba(243,182,85,.15);pointer-events:none;user-select:none}
+.closing-inner{position:relative;z-index:1}
+.closing h2{font-size:clamp(40px,6.3vw,84px);line-height:.96;letter-spacing:-.055em;margin-bottom:26px;font-weight:800;max-width:1000px}
+.closing h2 .accent{color:var(--amber)}
+.closing-quote{font-size:clamp(18px,2vw,23px);line-height:1.5;color:#c1d0de;max-width:860px;margin-bottom:34px}
+.closing-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:36px;max-width:1020px}
+.closing-step{padding-top:15px;border-top:1px solid var(--line-light);font-size:13.5px;line-height:1.4;font-weight:650}
+.closing-step span{display:block;font-family:var(--mono);font-size:10px;color:var(--amber);letter-spacing:.08em;margin-bottom:7px}
+.closing-actions{display:flex;flex-wrap:wrap;gap:12px}
+.footer{background:#04101b;color:#aabccd;padding:52px 0 26px;border-top:1px solid var(--line-light)}
+.footer-top{display:grid;grid-template-columns:.8fr 1.2fr;gap:50px;padding-bottom:36px}
+.footer-brand{display:flex;align-items:center;gap:11px;color:#fff;font-size:16px;font-weight:800;margin-bottom:14px}
+.footer-brand img{width:38px;height:38px;border-radius:10px;object-fit:cover}
+.footer-note{font-size:12.5px;line-height:1.6;max-width:370px;margin-bottom:0}
+.footer h2{font-size:13px;letter-spacing:-.01em;margin-bottom:14px;color:#fff;font-weight:800}
+.sources-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:9px 22px}
+.sources-list li{display:flex;gap:8px;align-items:baseline;font-size:11.5px;line-height:1.45}
+.sources-list li::before{content:"↗";flex:0 0 auto;color:var(--amber);font-size:12px}
+.sources-list a{color:#d1dce6;text-decoration:underline;text-decoration-color:rgba(209,220,230,.35);text-underline-offset:2px}
+.sources-list a:hover{color:var(--amber)}
+.footer-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1);font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:#7890a5}
+
+/* Motion */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .marquee-track{animation:none}
+  .js .reveal{opacity:1;transform:none}
+  .stage-window,.price-board,.doc-sheet{transform:none}
+}
+
+/* Responsive */
+@media (max-width:1080px){
+  .hero-inner{grid-template-columns:minmax(0,1.05fr) minmax(350px,.95fr);gap:30px}
+  .hero-stage{min-height:490px}
+  .offer-grid{gap:34px}
+  .metrics-head{grid-template-columns:1fr}
+}
+@media (max-width:920px){
+  .nav{display:none}
+  .menu-btn{display:inline-flex}
+  .section{padding:84px 0}
+  .section-head.split{grid-template-columns:1fr;gap:18px}
+  .hero-inner{grid-template-columns:1fr;padding:118px 0 56px;gap:38px}
+  .hero-stage{justify-self:center;max-width:560px;min-height:auto}
+  .ghost-54{right:-30px;top:-20px;font-size:230px}
+  .float-model{left:0;bottom:-26px}
+  .float-duration{top:-14px;right:6px}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+  .hero-stat:nth-child(2){border-right:0;padding-right:0}
+  .hero-stat:nth-child(3),.hero-stat:nth-child(4){padding-top:22px;border-top:1px solid var(--line-light)}
+  .hero-stat:nth-child(3){padding-left:0}
+  .hero-stat:nth-child(4){padding-left:22px}
+  .thesis-grid{grid-template-columns:1fr}
+  .thesis-card{min-height:auto}
+  .thesis-card .num{margin-bottom:26px}
+  .market-grid{grid-template-columns:1fr}
+  .market-card{min-height:370px}
+  .market-insight{grid-template-columns:1fr;gap:14px}
+  .market-notes{grid-template-columns:1fr}
+  .segments-grid{grid-template-columns:1fr}
+  .offer-grid{grid-template-columns:1fr}
+  .price-board{transform:none;max-width:620px}
+  .traffic-route{align-items:flex-start}
+  .route-arrow{transform:rotate(90deg);margin:4px 0}
+  .channel-grid{grid-template-columns:1fr}
+  .channel.priority-1{grid-column:auto}
+  .channel-cols{grid-template-columns:1fr;gap:18px}
+  .roadmap{grid-template-columns:1fr}
+  .phase{min-height:auto}
+  .econ-grid{grid-template-columns:1fr 1fr;grid-template-areas:"check cac" "cpl cpl" "conv conv"}
+  .metrics-board{padding:30px}
+  .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .closing-steps{grid-template-columns:1fr 1fr}
+  .footer-top{grid-template-columns:1fr;gap:30px}
+}
+@media (max-width:620px){
+  :root{--page:calc(100% - 32px)}
+  .header-inner{min-height:66px}
+  .brand img{width:34px;height:34px}
+  .brand-txt small{display:none}
+  .mobile-nav{top:74px}
+  .section{padding:70px 0}
+  .section-head{margin-bottom:30px}
+  .hero-inner{padding:102px 0 44px}
+  .hero h1{font-size:clamp(43px,12vw,62px)}
+  .hero-lede{font-size:16.5px}
+  .hero-stage{min-height:auto}
+  .ghost-54{display:none}
+  .stage-window{padding:13px;border-radius:24px;transform:none}
+  .doc-sheet{padding:17px 16px 14px;margin:0 0 12px}
+  .doc-sheet h3{font-size:21px}
+  .float-duration{top:-13px;right:6px;padding:8px 11px;border-radius:14px;max-width:150px}
+  .float-duration strong{font-size:17px}
+  .float-model{display:none}
+  .hero-stats{grid-template-columns:1fr 1fr}
+  .hero-stat{padding:20px 12px 24px 0}
+  .hero-stat+.hero-stat{padding-left:14px}
+  .hero-stat strong{font-size:26px}
+  .hero-stat span{font-size:11.5px}
+  .market-card{padding:24px;border-radius:22px;min-height:0}
+  .market-insight{padding:22px}
+  .big-number{font-size:clamp(58px,18vw,82px)}
+  .stat-caption{font-size:16.5px}
+  .growth-row{flex-direction:column;gap:8px}
+  .segment{padding:22px;min-height:0}
+  .segment-foot{grid-template-columns:1fr 1fr}
+  .offer{padding-bottom:80px}
+  .offer-quote{padding-left:17px;font-size:19px}
+  .proof-list{grid-template-columns:1fr}
+  .price-board{padding:20px}
+  .price-list li{gap:12px}
+  .price-list li>span:first-child{font-size:13.5px}
+  .price-val strong{font-size:18px}
+  .traffic-route{padding:13px}
+  .route-arrow{display:none}
+  .route-step{width:100%}
+  .channel{padding:21px}
+  .channel.priority-1{padding:22px}
+  .channel-head{flex-wrap:wrap}
+  .channel-tag{margin-left:46px}
+  .phase{padding:22px}
+  .econ-grid{grid-template-columns:1fr;grid-template-areas:"check" "cac" "cpl" "conv"}
+  .conv-rows{grid-template-columns:1fr;gap:16px}
+  .metrics-board{padding:22px;border-radius:22px}
+  .metrics-grid{grid-template-columns:1fr 1fr}
+  .metric-cell{min-height:132px;padding:14px}
+  .metric-cell strong{font-size:15px;margin-top:14px}
+  .metric-cell.highlight{grid-column:span 2}
+  .metric-cell.highlight strong{font-size:19px}
+  .risk-row{grid-template-columns:28px 1fr;gap:6px 12px;padding:20px 0}
+  .risk-action{grid-column:2}
+  .closing{padding:80px 0}
+  .closing-steps{grid-template-columns:1fr 1fr}
+  .sources-list{grid-template-columns:1fr}
+  .footer{padding-top:40px}
+}
+@media print{
+  .site-header,.mobile-nav,.progress,.marquee,.closing-actions,.hero-actions{display:none!important}
+  .js .reveal{opacity:1!important;transform:none!important}
+  body{background:#fff;color:#000}
+  .section{padding:32px 0;break-inside:avoid}
+  .hero{padding-top:0}
+  .hero-inner{padding-top:24px}
+  .stage-window,.price-board,.doc-sheet{transform:none}
+  .metrics-board,.closing,.offer,.footer,.market-dark,.market-amber{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">К содержанию</a>
+<div class="progress" aria-hidden="true"><span id="scrollProgress"></span></div>
+
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a class="brand" href="#top" aria-label="Дело 54 — наверх">
+      <img src="logo.jpg" width="38" height="38" alt="">
+      <span class="brand-txt"><strong>Дело 54</strong><small>цифровой офис</small></span>
+    </a>
+    <nav class="nav" aria-label="Разделы презентации">
+      <a href="#market">Рынок</a>
+      <a href="#segments">Сегменты</a>
+      <a href="#offer">Оффер</a>
+      <a href="#traffic">Трафик</a>
+      <a href="#plan">План</a>
+      <a href="#economics">Экономика</a>
+      <a href="#risks">Риски</a>
+    </nav>
+    <button class="menu-btn" id="menuButton" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Открыть меню разделов">Меню</button>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav" hidden>
+  <a href="#market">Рынок</a>
+  <a href="#segments">Сегменты</a>
+  <a href="#offer">Оффер</a>
+  <a href="#traffic">Трафик</a>
+  <a href="#plan">План 30/60/90</a>
+  <a href="#economics">Экономика</a>
+  <a href="#risks">Риски</a>
+  <a href="#sources">Источники</a>
+</div>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap hero-inner">
+    <div class="hero-copy reveal">
+      <div class="eyebrow">Стратегия запуска · Новосибирск · 2026</div>
+      <h1>Цифровой офис для малого бизнеса <span class="accent">в MAX.</span></h1>
+      <p class="hero-lede">Не «чат-бот с ИИ», а быстрый офис для микробизнеса: КП, договор, отчёт, презентация или сайт — с проверкой специалиста.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#thesis">Смотреть стратегию <span aria-hidden="true">↓</span></a>
+        <a class="btn btn-ghost" href="#offer">Оффер и цены</a>
+      </div>
+      <div class="hero-chips" aria-label="Ключевые решения">
+        <span class="hero-chip">ИП и компании 1–10 человек</span>
+        <span class="hero-chip">Яндекс · Авито · 2ГИС · VK</span>
+        <span class="hero-chip">MAX — воронка и диалог</span>
+      </div>
+    </div>
+
+    <div class="hero-stage reveal" style="--delay:120ms" aria-label="Пример задачи в цифровом офисе: клиент просит подготовить КП, специалист проверяет результат">
+      <div class="ghost-54" aria-hidden="true">54</div>
+      <div class="stage-window">
+        <div class="window-bar">
+          <div class="window-brand"><img src="logo.jpg" width="25" height="25" alt="">Дело 54</div>
+          <span class="window-status">задача в работе</span>
+        </div>
+        <div class="chat-line">
+          <div class="chat-avatar" aria-hidden="true">К</div>
+          <div>
+            <span class="chat-meta">Клиент · MAX</span>
+            <p>Нужно КП для заказчика к пятнице.</p>
+          </div>
+        </div>
+        <div class="doc-sheet">
+          <div class="doc-top"><span>Дело 54 / документ</span><span class="doc-status">готово</span></div>
+          <h3>Коммерческое предложение</h3>
+          <div class="doc-row"><span>Срок</span><strong>1 день</strong></div>
+          <div class="doc-row"><span>Формат</span><strong>PDF</strong></div>
+          <div class="doc-row"><span>Проверка</span><strong>специалист</strong></div>
+          <div class="doc-signature"><span aria-hidden="true">✓</span>Можно отправлять клиенту</div>
+        </div>
+        <div class="chat-reply">
+          <span aria-hidden="true">✓</span>
+          <p>Специалист проверит, посчитает и пришлёт результат.</p>
+        </div>
+      </div>
+      <div class="float-card float-duration"><strong>1–3 дня</strong><span>до готового результата</span></div>
+      <div class="float-card float-model"><strong>Разово или абонемент</strong><span>один канал — MAX</span></div>
+    </div>
+  </div>
+
+  <div class="wrap hero-stats reveal">
+    <div class="hero-stat"><strong>330 тыс.+</strong><span>самозанятых в Новосибирской области на конец января 2026</span></div>
+    <div class="hero-stat"><strong>86,3 млн</strong><span>пользователей в месяц у MAX по Mediascope, июнь 2026</span></div>
+    <div class="hero-stat"><strong>5–22 тыс. ₽</strong><span>средний чек ИП и малого бизнеса — ориентир</span></div>
+    <div class="hero-stat"><strong>1–3 дня</strong><span>срок подготовки результата по офферу</span></div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <div class="marquee-group">
+      <span>КП и договоры</span><span>управленческие отчёты</span><span>презентации</span><span>сайты-визитки</span><span>разово или по абонементу</span>
+    </div>
+    <div class="marquee-group">
+      <span>КП и договоры</span><span>управленческие отчёты</span><span>презентации</span><span>сайты-визитки</span><span>разово или по абонементу</span>
+    </div>
+  </div>
+</div>
+
+<section class="section thesis" id="thesis">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">Короткий вывод</div>
+      <h2>Рынок есть. Вопрос — <span style="color:var(--amber-ink)">что именно продавать.</span></h2>
+    </div>
+    <p class="thesis-statement reveal">Бизнесу нужен не «чат-бот с ИИ», а <span class="mark">цифровой офис</span>, который быстро берёт задачу и возвращает готовый результат.</p>
+    <div class="thesis-grid">
+      <article class="thesis-card reveal">
+        <span class="num">01 / Не технология</span>
+        <h3>Не «чат-бот с ИИ»</h3>
+        <p>Продаём результат: КП, договор, отчёт, презентацию или сайт. С проверкой специалистом, сроком и оформлением.</p>
+      </article>
+      <article class="thesis-card dark reveal" style="--delay:90ms">
+        <span class="num">02 / Ядро</span>
+        <h3>Микробизнес — главный платящий сегмент</h3>
+        <p>ИП и малые компании 1–10 человек, а не только самозанятые с низким чеком.</p>
+      </article>
+      <article class="thesis-card reveal" style="--delay:180ms">
+        <span class="num">03 / Канал</span>
+        <h3>MAX — воронка, не весь трафик</h3>
+        <p>Вначале идём туда, где люди уже ищут услугу: Яндекс, Авито, Яндекс Услуги, 2ГИС, VK.</p>
+      </article>
+    </div>
+    <div class="thesis-disclaimer reveal">
+      <span class="mark" aria-hidden="true">i</span>
+      <p>Это экспресс-анализ по открытым источникам. Для инвестрешения или точного плана по конкурентам нужен отдельный глубокий ресёрч.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section market" id="market">
+  <div class="wrap">
+    <div class="section-head split reveal">
+      <div>
+        <div class="kicker">01 · Рынок</div>
+        <h2>Спрос уже есть.<br>Люди уже в MAX.</h2>
+      </div>
+      <p class="section-intro">Новосибирская область — активный рынок самозанятых и микробизнеса. MAX уже массовый, но B2B-аудитория не полностью привыкла вести там рабочие переговоры.</p>
+    </div>
+
+    <div class="market-grid">
+      <article class="market-card market-amber reveal">
+        <div class="card-meta"><span>Новосибирская область</span><span class="dot"></span><span>январь 2026</span></div>
+        <div class="big-number">330<span> тыс.+</span></div>
+        <p class="stat-caption">самозанятых на конец января 2026 года</p>
+        <div class="growth-row">
+          <strong>+115%</strong>
+          <span>рост за январь–ноябрь 2026 года к аналогичному периоду прошлого года. 55% из них — женщины.</span>
+        </div>
+        <p class="source-note">Данные Россельхозбанка/ФНС по публикациям <a href="https://ngs.ru/text/business/2026/12/28/76862436" target="_blank" rel="noopener noreferrer">НГС</a>, <a href="https://nsk.tsargrad.tv/news/samozanjatyh-v-novosibirskoj-oblasti-stalo-vdvoe-bolshe-za-god-2_2024243" target="_blank" rel="noopener noreferrer">Царьград-Новосибирск</a>, <a href="https://nsknews.info/news/samozaniatyx-v-novosibirskoi-oblasti-stalo-vdvoe-bolse-v-2026-godu" target="_blank" rel="noopener noreferrer">Новосибирские новости</a>.</p>
+      </article>
+
+      <article class="market-card market-dark reveal" style="--delay:100ms">
+        <div class="card-meta"><span>MAX · Mediascope</span><span class="dot"></span><span>июнь 2026</span></div>
+        <div class="big-number">86,3<span> млн</span></div>
+        <p class="stat-caption">пользователей в месяц — 70% населения России старше 12 лет</p>
+        <div class="reach">
+          <div class="reach-label"><span>месячный охват</span><strong>70%</strong></div>
+          <div class="reach-bar" aria-hidden="true"><span></span></div>
+        </div>
+        <p class="source-note">Лидер среди мессенджеров по месячному охвату: <a href="https://3dnews.ru/1145503/max-oboshyol-telegram-po-mesyachnoy-auditorii-no-eyo-prirost-pochti-ostanovilsya" target="_blank" rel="noopener noreferrer">3DNews</a>, <a href="https://habr.com/ru/articles/1061678" target="_blank" rel="noopener noreferrer">Хабр</a>.</p>
+        <div class="market-vk-note"><strong>VK:</strong> заявляет более 108 млн пользователей в месяц, но оценки расходятся. Для медиапланирования лучше ориентироваться на Mediascope и проверять охват в рекламных кабинетах.</div>
+      </article>
+    </div>
+
+    <article class="market-insight reveal">
+      <div>
+        <div class="card-meta" style="margin-bottom:14px">Аутсорсинг под задачу</div>
+        <h3>Клиенты осторожнее с расходами — но выбирают подрядчика под конкретную задачу.</h3>
+      </div>
+      <div>
+        <p>Рынок бухгалтерского и учётного аутсорсинга растёт медленнее, чем раньше, а бизнес чаще выбирает подрядчиков под конкретную задачу. Это играет на руку формату «быстрая задача — понятная цена — результат в мессенджере».</p>
+        <div class="market-sources">
+          <a href="https://companies.rbc.ru/news/ndn3fr5Wcs/biznes-stal-rezhe-otdavat-uchetnyie-funktsii-na-autsors" target="_blank" rel="noopener noreferrer">РБК Компании</a>
+          <a href="https://www.klerk.ru/buh/articles/660747" target="_blank" rel="noopener noreferrer">Клерк</a>
+        </div>
+      </div>
+    </article>
+
+    <div class="market-notes reveal">
+      <div class="note-block">
+        <span class="mini-label">Что это значит</span>
+        <p>Большой входящий поток людей, которым нужны документы, КП, сайты, презентации и отчётность. Большинство из них чувствительны к цене.</p>
+      </div>
+      <div class="note-block">
+        <span class="mini-label">Роль MAX</span>
+        <p>MAX — уже не нишевый мессенджер, но не все B2B-клиенты привыкли вести там переговоры. Это сильный канал для заявки и общения, но не единственный источник трафика.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section segments" id="segments">
+  <div class="wrap">
+    <div class="section-head split reveal">
+      <div>
+        <div class="kicker">02 · Целевые сегменты</div>
+        <h2>Кому продаём.</h2>
+      </div>
+      <p class="section-intro">Ядро — ИП и малые компании 1–10 человек. Ещё три группы дают поток, срочность и рекомендации.</p>
+    </div>
+
+    <div class="segments-grid">
+      <article class="segment segment-main reveal">
+        <div class="segment-top">
+          <span class="segment-index">01 / основной</span>
+          <span class="segment-badge">Ядро продаж</span>
+        </div>
+        <h3>ИП и малые компании</h3>
+        <p class="segment-size">1–10 человек</p>
+        <div class="segment-block">
+          <h4>Боли</h4>
+          <p>Нужно срочно сделать КП, договор, счёт, презентацию, управленческий отчёт, обновить сайт; нет своего маркетолога, дизайнера или юриста; фрилансеры срывают сроки.</p>
+        </div>
+        <div class="segment-foot">
+          <div><span>Средний чек</span><strong>5–22 тыс. ₽</strong></div>
+          <div><span>Потенциал</span><strong>Абонемент</strong></div>
+        </div>
+      </article>
+
+      <article class="segment reveal" style="--delay:80ms">
+        <div class="segment-top">
+          <span class="segment-index">02 / поток</span>
+          <span class="segment-badge">Массовый сегмент</span>
+        </div>
+        <h3>Самозанятые эксперты</h3>
+        <p class="segment-size">Репетиторы, психологи, юристы, мастера, бьюти, консультанты</p>
+        <div class="segment-block">
+          <h4>Боли</h4>
+          <p>Нужен сайт-визитка, КП, договор или оферта, красивая презентация; часто не знают, с чего начать.</p>
+        </div>
+        <div class="segment-foot">
+          <div><span>Средний чек</span><strong>3–10 тыс. ₽</strong></div>
+          <div><span>Оффер</span><strong>«Старт для самозанятого»</strong></div>
+        </div>
+      </article>
+
+      <article class="segment reveal">
+        <div class="segment-top">
+          <span class="segment-index">03 / срочность</span>
+          <span class="segment-badge">Готовы платить за скорость</span>
+        </div>
+        <h3>Подрядчики и поставщики</h3>
+        <p class="segment-size">Строительство, ремонт, производство, логистика, услуги для юрлиц</p>
+        <div class="segment-block">
+          <h4>Боли</h4>
+          <p>Срочные КП и документы для тендеров и заказчиков. Здесь хорошо продаётся срочность и приоритет.</p>
+        </div>
+        <div class="segment-foot">
+          <div><span>Что продаём</span><strong>Скорость и приоритет</strong></div>
+          <div><span>Формат</span><strong>Разовые срочные задачи</strong></div>
+        </div>
+      </article>
+
+      <article class="segment segment-partner reveal" style="--delay:80ms">
+        <div class="segment-top">
+          <span class="segment-index">04 / канал</span>
+          <span class="segment-badge">Рекомендации</span>
+        </div>
+        <h3>Локальные партнёры</h3>
+        <p class="segment-size">Не клиенты, а канал рекомендаций</p>
+        <div class="partner-strip" aria-label="Типы партнёров">
+          <span>Бухгалтерские конторы</span><span>Банки</span><span>Коворкинги</span><span>Центр «Мой бизнес»</span><span>Бизнес-сообщества</span>
+        </div>
+        <p class="partner-note">Отдельный трек развития: партнёр приводит задачу, «Дело 54» выполняет, партнёр получает вознаграждение или бонус клиенту.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-dark offer" id="offer">
+  <div class="wrap offer-grid">
+    <div class="offer-copy reveal">
+      <div class="kicker">03 · Позиционирование и оффер</div>
+      <h2>Продаём не технологию, а <span class="accent">готовый результат.</span></h2>
+      <blockquote class="offer-quote">«Дело 54» — цифровой офис в MAX для малого бизнеса. Подготовим документы, КП, управленческий отчёт, презентацию или сайт-визитку за 1–3 дня. <span class="muted">Оставьте задачу в MAX — специалист проверит, посчитает и пришлёт результат.</span></blockquote>
+      <ul class="proof-list">
+        <li><span class="check" aria-hidden="true">✓</span><span><strong>Человек в контуре.</strong> Проверяет результат, а не «сырой ответ нейросети».</span></li>
+        <li><span class="check" aria-hidden="true">✓</span><span><strong>Понятно до старта.</strong> Срок и стоимость известны заранее.</span></li>
+        <li><span class="check" aria-hidden="true">✓</span><span><strong>Один канал.</strong> Всё общение и файлы — в MAX, без почты и лишних сервисов.</span></li>
+        <li><span class="check" aria-hidden="true">✓</span><span><strong>Гибкий формат.</strong> Разовая задача или абонемент.</span></li>
+        <li><span class="check" aria-hidden="true">✓</span><span><strong>Оформление под ключ.</strong> Закрывающие документы и чек самозанятого.</span></li>
+      </ul>
+    </div>
+
+    <aside class="price-board reveal" style="--delay:100ms" aria-label="Офферы для рекламы">
+      <div class="price-board-head"><span>Офферы для рекламы</span><span class="price-chip">цены «от»</span></div>
+      <ul class="price-list">
+        <li><span>КП и договор для клиента</span><span class="price-val"><small>от</small><strong>3 000 ₽</strong></span></li>
+        <li><span>Сайт-визитка для самозанятого</span><span class="price-val"><small>от</small><strong>10 000 ₽</strong></span></li>
+        <li><span>Управленческий отчёт: доходы, расходы, прибыль</span><span class="price-val"><small>от</small><strong>5 000 ₽</strong></span></li>
+        <li><span>Абонемент: документы, КП и презентации каждый месяц</span><span class="price-val"><small>от</small><strong>12 000 ₽/мес</strong></span></li>
+      </ul>
+      <div class="lead-magnet">
+        <span class="lead-mark" aria-hidden="true">✦</span>
+        <div>
+          <span class="lead-label">Лид-магнит</span>
+          <p><strong>Бесплатный 10-минутный разбор задачи</strong> — скажем, что и за какой срок можно сделать.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section traffic" id="traffic">
+  <div class="wrap">
+    <div class="section-head split reveal">
+      <div>
+        <div class="kicker">04 · Каналы трафика</div>
+        <h2>Где искать клиентов.</h2>
+      </div>
+      <p class="section-intro">Приоритет — туда, где уже ищут услугу. MAX остаётся местом заявки и диалога, но не единственным источником трафика.</p>
+    </div>
+
+    <div class="traffic-route reveal" aria-label="Путь клиента: внешний трафик ведёт на лендинг или бота, общение идёт в MAX">
+      <div>
+        <span class="route-label">Внешний трафик</span>
+        <div class="route-nodes"><span>Яндекс</span><span>Авито</span><span>Яндекс Услуги</span><span>2ГИС</span><span>VK</span></div>
+      </div>
+      <span class="route-arrow" aria-hidden="true">→</span>
+      <div class="route-step">Понятный лендинг или бот</div>
+      <span class="route-arrow" aria-hidden="true">→</span>
+      <div class="route-step max">MAX: заявка → специалист → результат</div>
+    </div>
+
+    <div class="channel-grid">
+      <article class="channel priority-1 reveal">
+        <div class="channel-head">
+          <span class="channel-num">01</span>
+          <h3>Горячий локальный спрос</h3>
+          <span class="channel-tag">Приоритет 1</span>
+        </div>
+        <div class="channel-cols">
+          <div>
+            <h4>Яндекс Директ <small>Поиск + РСЯ</small></h4>
+            <div class="keyword-cloud" aria-label="Ключевые запросы">
+              <span>составить коммерческое предложение</span>
+              <span>коммерческое предложение на заказ</span>
+              <span>сайт-визитка под ключ Новосибирск</span>
+              <span>управленческий отчёт</span>
+              <span>презентация для компании</span>
+              <span>договор и счёт для ИП</span>
+            </div>
+            <p><strong>Гео:</strong> Новосибирск и область.</p>
+            <p><strong>Минус-слова:</strong> «бесплатно», «шаблон», «сам», «своими руками».</p>
+            <p><strong>Объявление:</strong> цена «от», срок, кнопка «Оставить задачу в MAX».</p>
+          </div>
+          <div class="channel-stack">
+            <div class="mini-channel">
+              <strong>Авито Услуги</strong>
+              <p>Отдельные объявления под каждую услугу с ценами, кейсами и ссылкой на бота. Дешёвый старт и проверка спроса.</p>
+            </div>
+            <div class="mini-channel">
+              <strong>Яндекс Услуги · 2ГИС · Workspace</strong>
+              <p>Карточки с прайсом, фото и примерами работ, ссылкой на MAX. Особенно хорошо для локального малого бизнеса.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="channel reveal" style="--delay:80ms">
+        <div class="channel-head">
+          <span class="channel-num">02</span>
+          <h3>Охват и напоминание</h3>
+          <span class="channel-tag">Приоритет 2</span>
+        </div>
+        <ul class="channel-list">
+          <li><strong>VK Реклама</strong>Таргетинг на предпринимателей, самозанятых, бухгалтеров и бизнес-сообщества Новосибирска. Креативы: «КП за 1 день», «Сайт-визитка за неделю», «Отчёт для собственника». Ретаргетинг на посетителей лендинга.</li>
+          <li><strong>Локальные VK-сообщества</strong>Бизнес-паблики, районные сообщества, группы по ремонту, строительству и услугам.</li>
+          <li><strong>Собственный канал в MAX</strong>Кейсы, шаблоны, чек-листы, анонсы и кнопка «Оставить задачу». Пока это больше удержание и доверие, чем основной источник новых лидов.</li>
+        </ul>
+      </article>
+
+      <article class="channel reveal" style="--delay:80ms">
+        <div class="channel-head">
+          <span class="channel-num">03</span>
+          <h3>Партнёрства и офлайн</h3>
+          <span class="channel-tag">Приоритет 3</span>
+        </div>
+        <ul class="channel-list">
+          <li><strong>Кого подключать</strong>Бухгалтерские конторы, банки и эквайринг, коворкинги, бизнес-завтраки, центр «Мой бизнес», типографии, дизайнеры и веб-студии.</li>
+        </ul>
+        <div class="partner-terms"><strong>Условия:</strong> 10–15% с первого заказа или бонус клиенту.</div>
+        <p class="partner-count">20–30 партнёрских контактов — быстрее и дешевле, чем сразу закупать рекламу.</p>
+      </article>
+
+      <article class="channel reveal" style="grid-column:1/-1">
+        <div class="channel-head">
+          <span class="channel-num">04</span>
+          <h3>Контент и долгий трафик</h3>
+          <span class="channel-tag">Приоритет 4</span>
+        </div>
+        <div class="channel-cols">
+          <div>
+            <h4>SEO-статьи и памятки</h4>
+            <div class="seo-topics">
+              <span>как составить КП</span><span>что входит в сайт-визитку</span><span>как подготовить отчёт для собственника</span>
+            </div>
+            <p>Долгий органический трафик и ответы на частые вопросы клиентов.</p>
+          </div>
+          <div class="channel-stack">
+            <div class="mini-channel">
+              <strong>Короткие видео и кейсы</strong>
+              <p>VK Клипы, Rutube, MAX-канал: разборы задач, примеры «до/после», короткие форматы.</p>
+            </div>
+            <div class="mini-channel">
+              <strong>Отзывы и кейсы «до/после»</strong>
+              <p>Особенно сильны для локального рынка: показывают результат, а не обещание.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section plan" id="plan">
+  <div class="wrap">
+    <div class="section-head split reveal">
+      <div>
+        <div class="kicker">05 · План запуска</div>
+        <h2>30 / 60 / 90 дней: от упаковки к платному тесту.</h2>
+      </div>
+      <p class="section-intro">Сначала упаковка и дешёвый трафик. Платный тест — только когда оффер и экономика проверены на первых заявках.</p>
+    </div>
+
+    <div class="roadmap">
+      <article class="phase reveal">
+        <div class="phase-top">
+          <span class="phase-time">Недели 1–2</span>
+          <span class="phase-step">01 / упаковка</span>
+        </div>
+        <h3>Упаковка</h3>
+        <ul class="phase-list">
+          <li>Лендинг или страница-визитка с прайсом, кейсами, оффером и ссылкой на бота.</li>
+          <li>Юридические документы: оферта, политика ПД, согласие, памятка по чекам.</li>
+          <li>Простые метрики: UTM-ссылки, Яндекс Метрика/цели, фиксация источника заявки в переписке.</li>
+          <li>5–10 первых клиентов за отзыв/скидку, чтобы появились реальные кейсы.</li>
+        </ul>
+        <p class="phase-foot">Результат: понятный оффер, документы и первые кейсы.</p>
+      </article>
+
+      <article class="phase reveal" style="--delay:90ms">
+        <div class="phase-top">
+          <span class="phase-time">Первый месяц</span>
+          <span class="phase-step">02 / проверка</span>
+        </div>
+        <h3>Дешёвый трафик и проверка оффера</h3>
+        <ul class="phase-list">
+          <li>Авито, Яндекс Услуги, 2ГИС, VK-паблики.</li>
+          <li>20–30 партнёрских контактов.</li>
+          <li>Тест двух офферов: «срочное КП/документы» и «сайт-визитка/упаковка».</li>
+          <li>Цель: первые 5–10 платных заявок и отзывы.</li>
+        </ul>
+        <p class="phase-foot">Проверяем спрос без больших бюджетов.</p>
+      </article>
+
+      <article class="phase reveal" style="--delay:180ms">
+        <div class="phase-top">
+          <span class="phase-time">Второй–третий месяц</span>
+          <span class="phase-step">03 / платный тест</span>
+        </div>
+        <h3>Платный тест</h3>
+        <ul class="phase-list">
+          <li class="budget-row"><span>Яндекс Директ · поиск</span><strong>10–20 тыс. ₽/мес</strong></li>
+          <li class="budget-row"><span>VK Реклама · локальный таргет</span><strong>5–10 тыс. ₽/мес</strong></li>
+          <li class="budget-row"><span>Авито · продвижение объявлений</span><strong>2–5 тыс. ₽/мес</strong></li>
+          <li>Каждые 2 недели отключать каналы и объявления с плохой экономикой.</li>
+        </ul>
+        <p class="phase-foot">Платный тест — после первых отзывов и проверки оффера.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section economics" id="economics">
+  <div class="wrap">
+    <div class="section-head split reveal">
+      <div>
+        <div class="kicker">06 · Экономика</div>
+        <h2>Гипотезы, которые нужно проверить.</h2>
+      </div>
+      <p class="section-intro">Ориентиры для первого теста, а не обещания. Проверяем на первых 5–10 заявках и корректируем по фактическим данным.</p>
+    </div>
+
+    <div class="econ-grid">
+      <article class="econ-card econ-check reveal">
+        <span class="econ-label">Средний первый чек</span>
+        <strong class="econ-big">3–10 <small>тыс. ₽</small></strong>
+        <h3>Ориентир по рынку</h3>
+        <p>Средний первый чек — гипотеза. Считать отдельно по каждому сегменту и офферу.</p>
+      </article>
+
+      <article class="econ-card econ-cac reveal" style="--delay:80ms">
+        <span class="econ-label">CAC</span>
+        <strong class="econ-big">≤ 30–40%</strong>
+        <h3>от первого чека</h3>
+        <p>Стоимость привлечения клиента не должна съедать больше 30–40% первого заказа.</p>
+      </article>
+
+      <article class="econ-card econ-cpl reveal" style="--delay:160ms">
+        <span class="econ-label">CAC · ориентир стоимости клиента</span>
+        <h3>Стоимость клиента при разном чеке</h3>
+        <div class="cpl-rows">
+          <div class="cpl-item">
+            <div class="cpl-head"><span>При чеке 3 000 ₽</span><strong>до 800–1 000 ₽</strong></div>
+            <div class="cpl-bar" aria-hidden="true"><i></i></div>
+          </div>
+          <div class="cpl-item">
+            <div class="cpl-head"><span>При чеке 5 000 ₽</span><strong>до 1 500–2 000 ₽</strong></div>
+            <div class="cpl-bar" aria-hidden="true"><i></i></div>
+          </div>
+        </div>
+        <p>Ориентир для стоимости клиента; проверять по фактической конверсии и каналам.</p>
+        <div class="econ-formula"><b>CAC</b><span>расходы на канал ÷ оплатившие клиенты</span></div>
+      </article>
+
+      <article class="econ-card econ-conv reveal" style="--delay:120ms">
+        <span class="econ-label">Целевая конверсия в заявку</span>
+        <div class="conv-rows">
+          <div class="conv-item">
+            <span>Тёплый поиск <strong>3–7%</strong></span>
+            <div class="conv-bar" aria-hidden="true"><i></i></div>
+          </div>
+          <div class="conv-item">
+            <span>Холодный таргет <strong>1–3%</strong></span>
+            <div class="conv-bar" aria-hidden="true"><i></i></div>
+          </div>
+        </div>
+        <p>Разные ориентиры для разных источников: не смешивать тёплый поиск и холодный таргет в одной метрике.</p>
+      </article>
+    </div>
+
+    <div class="ltv-banner reveal">
+      <span class="ltv-mark" aria-hidden="true">↻</span>
+      <p><strong>Считать LTV, а не только первый чек.</strong> Отдельно считать повторные заказы и абонементы: они повышают LTV и позволяют платить за клиента больше.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section metrics-section" id="metrics">
+  <div class="wrap">
+    <div class="metrics-board reveal">
+      <div class="metrics-head">
+        <div>
+          <div class="kicker">07 · Что мерить</div>
+          <h2>Семь цифр, которые показывают <span class="accent">экономику запуска.</span></h2>
+        </div>
+        <p>Смотреть не на ощущение спроса, а на воронку по каждому каналу: от заявки до повторного заказа.</p>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-cell"><span class="metric-num">01</span><strong>Заявки в неделю</strong><p>по каждому каналу отдельно</p></div>
+        <div class="metric-cell"><span class="metric-num">02</span><strong>CPL</strong><p>стоимость заявки</p></div>
+        <div class="metric-cell"><span class="metric-num">03</span><strong>CAC</strong><p>стоимость клиента</p></div>
+        <div class="metric-cell"><span class="metric-num">04</span><strong>Конверсия</strong><p>заявка → заказ</p></div>
+        <div class="metric-cell"><span class="metric-num">05</span><strong>Средний чек</strong><p>и доля повторных заказов и абонементов</p></div>
+        <div class="metric-cell highlight"><span class="metric-num">06</span><strong>до 15 минут</strong><p>цель по сроку ответа администратора в рабочее время</p></div>
+        <div class="metric-cell"><span class="metric-num">07</span><strong>Окупаемость канала</strong><p>30–60 дней</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section risks" id="risks">
+  <div class="wrap">
+    <div class="section-head split reveal">
+      <div>
+        <div class="kicker">08 · Риски</div>
+        <h2>Что может пойти не так — и что делаем.</h2>
+      </div>
+      <p class="section-intro">Риски не отменяют запуск. Они задают рамки: что обещать, куда вести трафик и какие правила нельзя нарушать.</p>
+    </div>
+
+    <div class="risk-list">
+      <article class="risk-row reveal">
+        <span class="risk-num">01</span>
+        <h3>Конкуренция с фрилансерами и бесплатными ИИ</h3>
+        <p class="risk-action"><span><strong>Не продавать «дешевле».</strong> Продавать скорость, проверку специалистом, ответственность, оформление и под ключ.</span></p>
+      </article>
+      <article class="risk-row reveal">
+        <span class="risk-num">02</span>
+        <h3>Не все B2B-клиенты сидят в MAX</h3>
+        <p class="risk-action"><span><strong>Внешняя реклама ведёт на понятный лендинг или бота.</strong> MAX — место общения, а не единственный канал привлечения.</span></p>
+      </article>
+      <article class="risk-row reveal">
+        <span class="risk-num">03</span>
+        <h3>Маркировка интернет-рекламы</h3>
+        <p class="risk-action"><span><strong>Реклама в РФ маркируется через ОРД.</strong> В Яндекс Директе и VK Рекламе это встроено; для ручных размещений нужно оформлять отдельно.</span></p>
+      </article>
+      <article class="risk-row reveal">
+        <span class="risk-num">04</span>
+        <h3>Юридическая часть</h3>
+        <p class="risk-action"><span><strong>152-ФЗ, политика ПД, согласие, оферта.</strong> Чеки самозанятого — вручную в «Мой налог» или через партнёра; публичного API для самозанятых нет.</span></p>
+      </article>
+      <article class="risk-row reveal">
+        <span class="risk-num">05</span>
+        <h3>Обещания про ИИ</h3>
+        <p class="risk-action"><span><strong>Не обещать ИИ-ответы, пока провайдер не подключён.</strong> Сначала продукт, юридическая схема и тесты.</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="closing" id="summary">
+  <div class="wrap closing-inner">
+    <div class="eyebrow reveal">Если коротко</div>
+    <h2 class="reveal">Начинать с Новосибирска.<br>Продавать <span class="accent">результат.</span></h2>
+    <p class="closing-quote reveal">Начинать с Новосибирска, продавать ИП и микробизнесу под конкретные задачи с ценой «от» и сроком, вести трафик через Яндекс / Авито / 2ГИС / VK, а MAX использовать как воронку и канал общения.</p>
+    <div class="closing-steps reveal">
+      <div class="closing-step"><span>01</span>Новосибирск — первый рынок</div>
+      <div class="closing-step"><span>02</span>ИП и микробизнес — ядро</div>
+      <div class="closing-step"><span>03</span>Конкретные задачи с ценой «от» и сроком</div>
+      <div class="closing-step"><span>04</span>MAX — воронка и место диалога</div>
+    </div>
+    <div class="closing-actions reveal">
+      <a class="btn btn-primary" href="#top">Наверх <span aria-hidden="true">↑</span></a>
+      <a class="btn btn-ghost" href="#sources">Источники</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer" id="sources">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand"><img src="logo.jpg" width="38" height="38" alt="">Дело 54</div>
+        <p class="footer-note">Экспресс-анализ по открытым источникам; для инвестрешения или точного плана по конкурентам нужен отдельный глубокий ресёрч. Цифры — на даты публикаций 2026 года, проверять перед тратами.</p>
+      </div>
+      <div>
+        <h2>Источники</h2>
+        <ul class="sources-list">
+          <li><a href="https://ngs.ru/text/business/2026/12/28/76862436" target="_blank" rel="noopener noreferrer">НГС</a></li>
+          <li><a href="https://nsk.tsargrad.tv/news/samozanjatyh-v-novosibirskoj-oblasti-stalo-vdvoe-bolshe-za-god-2_2024243" target="_blank" rel="noopener noreferrer">Царьград-Новосибирск</a></li>
+          <li><a href="https://nsknews.info/news/samozaniatyx-v-novosibirskoi-oblasti-stalo-vdvoe-bolse-v-2026-godu" target="_blank" rel="noopener noreferrer">Новосибирские новости</a></li>
+          <li><a href="https://3dnews.ru/1145503/max-oboshyol-telegram-po-mesyachnoy-auditorii-no-eyo-prirost-pochti-ostanovilsya" target="_blank" rel="noopener noreferrer">3DNews</a></li>
+          <li><a href="https://habr.com/ru/articles/1061678" target="_blank" rel="noopener noreferrer">Хабр</a></li>
+          <li><a href="https://companies.rbc.ru/news/ndn3fr5Wcs/biznes-stal-rezhe-otdavat-uchetnyie-funktsii-na-autsors" target="_blank" rel="noopener noreferrer">РБК Компании</a></li>
+          <li><a href="https://www.klerk.ru/buh/articles/660747" target="_blank" rel="noopener noreferrer">Клерк</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Дело 54 · стратегия запуска · декабрь 2026</span>
+      <span>Открытые источники · цифры проверить перед рекламой</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const progress = document.getElementById('scrollProgress');
+  const header = document.getElementById('siteHeader');
+  const menuButton = document.getElementById('menuButton');
+  const mobileNav = document.getElementById('mobileNav');
+  const navLinks = Array.from(document.querySelectorAll('.nav a[href^="#"]'));
+  const sections = navLinks.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  let ticking = false;
+
+  function getActiveSectionLine(y){
+    const h = header ? header.getBoundingClientRect().height : 0;
+    return y + h + Math.max(80, (window.innerHeight - h) * 0.28);
+  }
+
+  function updateUI(){
+    ticking = false;
+    const y = window.scrollY || window.pageYOffset || 0;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (progress) {
+      const p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    }
+    if (header) header.classList.toggle('scrolled', y > 24);
+    const line = getActiveSectionLine(y);
+    let activeId = '';
+    sections.forEach(function(sec){ if (sec.offsetTop <= line) activeId = sec.id; });
+    const atBottom = max > 0 && y >= max - 4;
+    navLinks.forEach(function(a){ a.classList.toggle('active', atBottom ? a.getAttribute('href') === '#risks' : a.getAttribute('href') === '#' + activeId); });
+  }
+  function onScroll(){
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(updateUI);
+    }
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  updateUI();
+
+  function setMenu(open){
+    if (!menuButton || !mobileNav) return;
+    menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.setAttribute('aria-label', open ? 'Закрыть меню разделов' : 'Открыть меню разделов');
+    mobileNav.hidden = !open;
+  }
+  if (menuButton && mobileNav) {
+    menuButton.addEventListener('click', function(){ setMenu(mobileNav.hidden); });
+    mobileNav.querySelectorAll('a').forEach(function(a){
+      a.addEventListener('click', function(){ setMenu(false); });
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && !mobileNav.hidden) {
+        setMenu(false);
+        menuButton.focus();
+      }
+    });
+    window.addEventListener('resize', function(){
+      if (window.innerWidth > 920 && !mobileNav.hidden) setMenu(false);
+    });
+  }
+
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reveals = Array.from(document.querySelectorAll('.reveal'));
+  if (!('IntersectionObserver' in window) || reduceMotion) {
+    reveals.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    const io = new IntersectionObserver(function(entries, observer){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, {threshold: 0.12, rootMargin: '0px 0px -36px 0px'});
+    reveals.forEach(function(el){ io.observe(el); });
+  }
+
+  const hero = document.querySelector('.hero');
+  if (hero && window.matchMedia && window.matchMedia('(pointer:fine)').matches && !reduceMotion) {
+    hero.addEventListener('pointermove', function(e){
+      const r = hero.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 100;
+      const y = ((e.clientY - r.top) / r.height) * 100;
+      hero.style.setProperty('--mx', x.toFixed(1) + '%');
+      hero.style.setProperty('--my', y.toFixed(1) + '%');
+    });
+  }
+  window.__landingReady = true;
+})();
+</script>
+</body>
+</html>

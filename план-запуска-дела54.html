@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>План запуска «Дело 54»</title>
+<style>
+:root{
+  --bg:#F7F9FC;
+  --ink:#0F2B46;
+  --muted:#5B7186;
+  --accent:#1F6FEB;
+  --line:#D8E1EA;
+  --alarm:#B3261E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:-apple-system,"Segoe UI","Noto Sans","DejaVu Sans",Arial,sans-serif;
+  font-size:16px;
+  line-height:1.5;
+}
+.page{max-width:1120px;margin:0 auto;padding:32px 24px 48px}
+header{border-bottom:2px solid var(--accent);padding-bottom:22px;margin-bottom:26px}
+.eyebrow{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.03em;margin:10px 0 12px;max-width:900px}
+.lede{max-width:820px;color:var(--muted);font-size:17px;margin:0}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.metric{border:1px solid var(--line);padding:10px 12px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between}
+.metric b{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:20px;color:var(--accent);letter-spacing:-.02em}
+.metric span{font-size:12px;line-height:1.25;color:var(--muted)}
+section{margin:28px 0;break-inside:avoid}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.02em;margin:0 0 6px}
+h2 .num{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;color:var(--accent);margin-right:8px;font-size:.8em}
+h3{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.core{border:1px solid var(--line);padding:18px;background:var(--bg)}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+.lane{border:1px solid var(--line);padding:14px;min-width:0}
+.lane-title{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 10px}
+.flow{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.flow li{position:relative;border-left:3px solid var(--accent);padding:8px 10px;background:var(--bg);font-size:14px}
+.flow li span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.flow li:not(:last-child)::after{content:"↓";position:absolute;left:-10px;bottom:-17px;color:var(--accent);font-size:15px;font-weight:700;background:var(--bg);line-height:1}
+.gate{border:2px solid var(--accent);padding:12px 14px;margin-top:4px;font-size:14px}
+.gate b{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;color:var(--accent)}
+.phase{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px;font-weight:700}
+.checklist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.checklist li{display:grid;grid-template-columns:22px 1fr;column-gap:10px;align-items:start;break-inside:avoid}
+.checklist input[type="checkbox"]{
+  -webkit-appearance:none;appearance:none;
+  width:18px;height:18px;margin:3px 0 0;
+  border:1.5px solid var(--line);border-radius:3px;background:var(--bg);
+  accent-color:var(--accent);position:relative;cursor:pointer;
+}
+.checklist input[type="checkbox"]:checked{border-color:var(--accent);background:var(--accent)}
+.checklist input[type="checkbox"]:checked::after{content:"";position:absolute;left:4px;top:1px;width:6px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.checklist label{font-size:15px;font-weight:600;line-height:1.4;cursor:pointer}
+.why{display:block;color:var(--muted);font-size:13px;font-weight:400;line-height:1.4;margin-top:3px}
+.blocker .why, .blocker label{color:var(--ink)}
+.blocker label::after{content:"БЛОКЕР";display:inline-block;vertical-align:2px;margin-left:8px;padding:1px 6px;border:1px solid var(--alarm);color:var(--alarm);font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:10px;letter-spacing:.04em;font-weight:700}
+table{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:14px}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:9px 10px}
+th{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700}
+td strong{color:var(--ink)}
+td.rec{color:var(--accent);font-weight:700}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:3px;padding:1px 7px;font-size:12px;color:var(--muted);white-space:nowrap}
+.blank{display:inline-block;min-width:88px;border-bottom:1px dashed var(--muted);color:var(--muted)}
+.alarm{color:var(--alarm);font-weight:700}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid var(--line);padding:14px}
+.card h3{margin:0 0 6px}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+ul.plain{margin:0;padding-left:18px}
+ul.plain li{margin:4px 0}
+footer{border-top:1px solid var(--line);margin-top:30px;padding-top:16px;color:var(--muted);font-size:13px}
+footer p{margin:0 0 6px}
+.mono{font-family:"SF Mono",Consolas,"DejaVu Sans Mono",monospace}
+@media (max-width:800px){
+  .page{padding:22px 16px 36px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lanes,.two-col{grid-template-columns:1fr}
+  table{display:block;overflow-x:auto}
+}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:var(--bg)}
+  .page{max-width:none;padding:0 8mm}
+  section{break-inside:avoid}
+}
+@media (prefers-reduced-motion:no-preference){
+  header,main{animation:appear .35s ease-out both}
+  @keyframes appear{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <div class="eyebrow">Дело 54 · план запуска · проверено 29.12.2026</div>
+  <h1>От работающего MVP к запуску продукта</h1>
+  <p class="lede">Для владельца и исполнителя. Цель — запустить «Дело 54» как продукт: довести MAX-бота до production, закрыть юридические и эксплуатационные требования и выйти на первых платящих клиентов.</p>
+  <div class="metrics">
+    <div class="metric"><b>58/58</b><span>selftest локально</span></div>
+    <div class="metric"><b>19/19</b><span>security-test локально</span></div>
+    <div class="metric"><b>1</b><span>администратор в ADMIN_USER_ID</span></div>
+    <div class="metric"><b>—</b><span>дата старта пилота — заполнить</span></div>
+    <div class="metric"><b>— ₽</b><span>бюджет рекламного теста — заполнить</span></div>
+  </div>
+</header>
+
+<main>
+<section class="core" aria-labelledby="core-title">
+  <h2 id="core-title">Критический путь: две дорожки сходятся в пилот</h2>
+  <p class="small muted">Сначала то, без чего запуск небезопасен или нестабилен; маркетинг и расширения идут после или параллельно, но не вместо блокеров.</p>
+  <div class="lanes">
+    <div class="lane">
+      <div class="lane-title">Технический контур</div>
+      <ol class="flow">
+        <li>Релиз и тесты <span>закоммитить, запушить, синхронизировать и прогнать на сервере</span></li>
+        <li>Callback и ошибка /answers <span>убрать ошибку MAX API из логов и проверить кнопки</span></li>
+        <li>Production MAX <span>домен, HTTPS-сертификат, webhook, POST /subscriptions</span></li>
+        <li>Smoke-тест в живом MAX <span>админ и клиент на реальных аккаунтах</span></li>
+        <li>Эксплуатация <span>systemd/автозапуск, мониторинг, бэкапы, ротация логов</span></li>
+      </ol>
+    </div>
+    <div class="lane">
+      <div class="lane-title">Юридический и коммерческий контур</div>
+      <ol class="flow">
+        <li>Документы 152-ФЗ <span>оферта, политика ПД, согласие, уведомление РКН</span></li>
+        <li>Чеки и оплата <span>ручной «Мой налог» на пилот или партнёр</span></li>
+        <li>Лендинг и прайс <span>оффер, кейсы, ссылка/QR на бота, юридические ссылки</span></li>
+        <li>Пилотные клиенты <span>Авито, Яндекс Услуги, 2ГИС, VK, партнёры</span></li>
+        <li>Платный трафик <span>только после стабильного webhook и документов</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="gate"><b>GO / NO-GO пилота:</b> документы 152-ФЗ опубликованы, webhook стабилен, smoke-тест пройден, бэкап и мониторинг работают. Иначе — закрытый пилот без платного трафика.</div>
+</section>
+
+<section>
+  <h2><span class="num">1</span>Сначала — зафиксировать текущую версию</h2>
+  <div class="phase">до всего остального · оценка: 1–2 часа</div>
+  <ul class="checklist">
+    <li>
+      <input type="checkbox" id="c01">
+      <label for="c01">Закоммитить и запушить локальные изменения в GitHub
+        <span class="why">Рейтлимитер, запрет автоназначения админа, новые security-кейсы и индекс пока не в коммите. Без этого релиз нельзя воспроизвести после сбоя.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c02">
+      <label for="c02">Синхронизировать на <span class="mono">home-sbba</span> актуальные файлы и тесты
+        <span class="why">Сейчас на сервере работает код с рейтлимитером и защитой админа, но новые кейсы <span class="mono">security-test.cjs</span> и индекс могут быть только локально. Тесты на сервере должны совпадать с репозиторием.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c03">
+      <label for="c03">Прогнать на сервере <span class="mono">node selftest.cjs</span> и <span class="mono">node security-test.cjs</span>
+        <span class="why">Зафиксировать 58/58 и 19/19 до изменений. После правок webhook и /answers прогнать снова.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c04">
+      <label for="c04">Проверить, что процесс видит <span class="mono">ADMIN_USER_ID</span> и права файлов на месте
+        <span class="why">Админ задан вручную в автозапуске; без переменной админ-функции отключены. Каталог 750, данные и токен 600.</span>
+      </label>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Production MAX и ошибка callback</h2>
+  <div class="phase">критический путь · оценка: 1–3 рабочих дня</div>
+  <ul class="checklist">
+    <li class="blocker">
+      <input type="checkbox" id="c10">
+      <label for="c10">Исправить тело ответа <span class="mono">POST /answers</span> в <span class="mono">handleCallback</span>
+        <span class="why">В <span class="mono">bot.log</span> повторяется <span class="mono">Invalid request. `message` or `notification` required</span>. Ошибка перехватывается, но перед запуском нужно убрать шум и убедиться, что нажатия кнопок подтверждаются корректно.</span>
+      </label>
+    </li>
+    <li class="blocker">
+      <input type="checkbox" id="c11">
+      <label for="c11">Подготовить домен, HTTPS-сертификат и reverse proxy на 443
+        <span class="why">MAX требует HTTPS для production-вебхука; сертификат должен быть от доверенного центра, включая Минцифры. Без этого webhook не заработает.</span>
+      </label>
+    </li>
+    <li class="blocker">
+      <input type="checkbox" id="c12">
+      <label for="c12">Реализовать приём webhook и зарегистрировать его через <span class="mono">POST /subscriptions</span>
+        <span class="why">Long Polling в MAX оставлен для разработки и тестирования. Нужен HTTPS-эндпоинт, проверка доставки и защита от повторной обработки.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c13">
+      <label for="c13">Переключить бота на webhook, оставить Long Polling как аварийный fallback
+        <span class="why">Так проще откатиться, если сертификат или эндпоинт подведут в день пилота.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c14">
+      <label for="c14">Проверить, что MAX доставляет обновления после перезапуска и не дублирует ответы
+        <span class="why">Повторная доставка вебхука не должна создавать две заявки или два ответа клиенту.</span>
+      </label>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">3</span>Юридический минимум, чеки и профиль бота</h2>
+  <div class="phase">критический путь · срок: ____</div>
+  <ul class="checklist">
+    <li class="blocker">
+      <input type="checkbox" id="c20">
+      <label for="c20">Подготовить и проверить оферту, политику обработки ПД и текст согласия
+        <span class="why">Бот собирает имя, контакт, ИНН и текст задачи. Без опубликованной политики и корректного согласия нельзя запускать публичный сбор ПД по 152-ФЗ; текст согласия и уведомление РКН проверить с юристом.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c21">
+      <label for="c21">Определить сроки хранения и порядок удаления данных
+        <span class="why">Сейчас автоматически удаляются только отменённые заявки через час; переписка, аудит, выполненные заявки и согласия хранятся бессрочно. До автоматизации зафиксировать ручной порядок и ответственного.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c22">
+      <label for="c22">Выбрать способ чеков на пилот: вручную в «Мой налог» или через партнёра
+        <span class="why">Публичного API «Мой налог» для самозанятого нет. На пилоте проще вручную; партнёрский сервис — когда появится поток или онлайн-оплата.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c23">
+      <label for="c23">Проверить модерацию и профиль бота в MAX
+        <span class="why">Название, описание, аватар, ссылки и статус публикации. Пользователь должен понимать, кому пишет и что получит.</span>
+      </label>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Smoke-тест в живом MAX</h2>
+  <div class="phase">после webhook и юридического минимума · один прогон на двух аккаунтах</div>
+  <ul class="checklist">
+    <li>
+      <input type="checkbox" id="c30">
+      <label for="c30">Администратор открывает бота и видит «Режим администратора»
+        <span class="why">Проверить именно тот MAX-аккаунт, чей user_id записан в <span class="mono">ADMIN_USER_ID</span>; второй аккаунт не должен видеть админ-меню.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c31">
+      <label for="c31">Клиент проходит заявку целиком: согласие → услуга → описание → контакт → плательщик → ИНН → подтверждение
+        <span class="why">Проверить, что заявка появилась в <span class="mono">заявки.jsonl</span>, а администратору пришло уведомление.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c32">
+      <label for="c32">Администратор отвечает реплаем, отправляет PDF, меняет статус; клиент открывает «Мои заявки»
+        <span class="why">Проверить все обещанные каналы коммуникации, а не только приём заявки.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c33">
+      <label for="c33">Проверить блокировку и разблокировку, объяснительную и отсутствие ошибок <span class="mono">POST /answers</span> в логе
+        <span class="why">Если кнопки или админ-действия ломаются, платный трафик запускать нельзя.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c34">
+      <label for="c34">Проверить доставку ежедневного аудита в 06:00 НСК администратору
+        <span class="why">Отчёт должен уходить только на <span class="mono">ADMIN_USER_ID</span> и не дублироваться в тот же день.</span>
+      </label>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">5</span>Эксплуатация и надёжность</h2>
+  <div class="phase">до платного трафика · срок: ____</div>
+  <ul class="checklist">
+    <li>
+      <input type="checkbox" id="c40">
+      <label for="c40">Проверить автозапуск после перезагрузки сервера
+        <span class="why">Сейчас используется autostart-скрипт; убедиться, что cron/systemd реально поднимает процесс после reboot, а не только по расписанию.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c41">
+      <label for="c41">Запускать бота через systemd или <span class="mono">env -i</span> с минимальным окружением
+        <span class="why">Сейчас в процесс попадают SSH_* и переменные оболочки. Это не ломает бота, но лишняя поверхность; в окружении должны остаться только нужные переменные.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c42">
+      <label for="c42">Настроить мониторинг падения и ошибок
+        <span class="why">Уведомление в MAX/на почту, если процесс не запущен, не отвечает или в логе появились ошибки. Проверить алерт тестовым падением.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c43">
+      <label for="c43">Настроить резервное копирование и проверить восстановление
+        <span class="why">Копировать <span class="mono">.max-state.json</span>, <span class="mono">заявки.jsonl</span>, <span class="mono">переписка.jsonl</span>, <span class="mono">аудит.jsonl</span> в защищённое место; токен не хранить в открытых копиях. Без проверки восстановления бэкап — иллюзия.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c44">
+      <label for="c44">Настроить ротацию и защиту логов, SSH и firewall
+        <span class="why">Права каталога 750 и файлов 600 уже выставлены; закрыть лишние порты, ограничить SSH-доступ и не давать логам расти бесконечно.</span>
+      </label>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">6</span>Пилот и первые клиенты</h2>
+  <div class="phase">после GO-пилота · первые 30 дней</div>
+  <ul class="checklist">
+    <li>
+      <input type="checkbox" id="c50">
+      <label for="c50">Обновить лендинг и рекламные объявления под MAX-бота
+        <span class="why">Ссылка или QR на бота, описание услуг и прайс, примеры работ и кейсы, оферта и политика ПД. Реклама должна вести на понятную страницу, а не сразу в пустоту.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c51">
+      <label for="c51">Настроить учёт источников заявок
+        <span class="why">UTM/Метрика на лендинге и хотя бы простое поле/кодовое слово в боте: без этого нельзя считать стоимость клиента и отключать убыточные каналы.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c52">
+      <label for="c52">Получить 5–10 первых клиентов и собрать отзывы/кейсы
+        <span class="why">Авито, Яндекс Услуги, 2ГИС, VK и локальные партнёры; первые кейсы — основа для платной рекламы.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c53">
+      <label for="c53">Запустить тестовые кампании Яндекс Директ / VK / Авито с бюджетом <span class="blank">____ ₽</span>
+        <span class="why">Ориентир для теста — 10–15 тыс. ₽/мес экономно и 25–30 тыс. ₽/мес комфортно, но цифры проверить по фактическим ставкам. Отключать кампании, где стоимость клиента выше 30–40% первого чека.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="c54">
+      <label for="c54">Назначить ответственного за ответы в MAX и время реакции
+        <span class="why">Цель — отвечать в рабочее время в течение 15–30 минут; иначе заявки из рекламы будут остывать.</span>
+      </label>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2>Развилки перед запуском</h2>
+  <table>
+    <thead><tr><th>Выбор</th><th>Что это на самом деле</th><th>Кому подходит</th><th>Решение для пилота</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Webhook или Long Polling</strong></td>
+        <td>Webhook — production-режим MAX, но нужны домен, HTTPS-сертификат и прокси на 443. Long Polling — проще, без домена, но рекомендован для разработки/тестирования.</td>
+        <td>Webhook — для публичного запуска и рекламы. Long Polling — для закрытого теста без трафика.</td>
+        <td class="rec">Webhook до платного трафика; Long Polling — только как аварийный fallback.</td>
+      </tr>
+      <tr>
+        <td><strong>Чеки «Мой налог»</strong></td>
+        <td>Публичного API для самозанятого нет. Вручную — бесплатно, но ручная операция. Партнёр/банк — автоматизация, но нужны подключение и проверка условий.</td>
+        <td>Вручную — на пилот до <span class="blank">____</span> заказов/день. Партнёр — при потоке и онлайн-оплате.</td>
+        <td class="rec">На пилот — вручную; автоматизацию через партнёра подключать после первых продаж.</td>
+      </tr>
+      <tr>
+        <td><strong>ИИ-провайдер</strong></td>
+        <td>Сейчас ответы идут по правилам <span class="mono">autoReply</span>: быстро, предсказуемо, без передачи ПД во внешний сервис. GigaChat/ЯндексGPT требуют договор, проверку 152-ФЗ, фильтры и тесты.</td>
+        <td>Правила — для MVP и пилота. ИИ — если продукт обещает «умные» ответы и вы готовы к юридической нагрузке.</td>
+        <td class="rec">На MVP — без ИИ; подключать отдельным этапом после первых клиентов.</td>
+      </tr>
+      <tr>
+        <td><strong>Один админ или список</strong></td>
+        <td>Один <span class="mono">ADMIN_USER_ID</span> — проще и безопаснее; несколько — нужна доработка <span class="mono">ADMIN_USER_IDS</span>, управление только вручную вне бота.</td>
+        <td>Один — пока отвечает владелец. Несколько — когда появляется второй оператор или график смен.</td>
+        <td class="rec">На пилоте — один админ; список — при реальной необходимости.</td>
+      </tr>
+      <tr>
+        <td><strong>JSONL или база данных</strong></td>
+        <td>JSONL — просто, дёшево, легко бэкапить файлами; база — при большом потоке, нескольких операторах и сложных отчётах.</td>
+        <td>JSONL — до <span class="blank">____</span> заявок/день. БД — после выхода за этот порог.</td>
+        <td class="rec">На пилоте — JSONL; порог перехода зафиксировать по факту.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Ресурсы: вилки, а не точные цифры</h2>
+  <p class="small muted">Оценка на 29.12.2026. Суммы и сроки уточнять перед тратой; пустые поля заполнить после запроса КП/расчёта.</p>
+  <table>
+    <thead><tr><th>Статья</th><th>Экономно</th><th>Комфортно</th><th>Что проверить</th></tr></thead>
+    <tbody>
+      <tr><td>Ваше время на запуск</td><td>4–6 ч/нед (оценка)</td><td>8–12 ч/нед (оценка)</td><td>Кто отвечает на заявки в рабочее время</td></tr>
+      <tr><td>Разработка: webhook, /answers, эксплуатация</td><td>1–2 раб. дня (оценка)</td><td>3–5 раб. дней (оценка)</td><td>Сложность HTTPS-сертификата MAX и схемы доставки</td></tr>
+      <tr><td>Юридические документы и проверка</td><td>самостоятельно: <span class="blank">____</span> ч</td><td>юрист: <span class="blank">____</span> ₽</td><td>Запросить КП; проверить 152-ФЗ, оферту, уведомление РКН</td></tr>
+      <tr><td>Домен, HTTPS, сервер</td><td>домен/сертификат: <span class="blank">____</span> ₽/год</td><td>VPS/резерв: <span class="blank">____</span> ₽/мес</td><td>Текущий home-sbba или отдельный VPS; требования MAX к сертификату</td></tr>
+      <tr><td>Рекламный тест</td><td>10–15 тыс. ₽/мес (оценка)</td><td>25–30 тыс. ₽/мес (оценка)</td><td>Ставки в Яндексе/VK/Авито; стоп-порог CAC</td></tr>
+      <tr><td>Мониторинг и бэкапы</td><td>0 ₽ (cron/systemd/rsync)</td><td><span class="blank">____</span> ₽/мес (внешний сервис)</td><td>Проверить восстановление из копии</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Что ломается и что делать</h2>
+  <table>
+    <thead><tr><th>Сбой</th><th>Запасной ход</th><th>Порог эскалации</th></tr></thead>
+    <tbody>
+      <tr><td>Webhook или HTTPS-сертификат не проходит</td><td>Ограниченный закрытый пилот на Long Polling без рекламы; параллельно чинить домен/сертификат</td><td>Не решено за <span class="blank">____</span> дней — владелец решает: нанять подрядчика или сдвинуть пилот</td></tr>
+      <tr><td>Исправление <span class="mono">POST /answers</span> ломает кнопки</td><td>Откатить изменение обработчика к рабочей версии; не запускать платный трафик</td><td>Любая ошибка в основном сценарии заявки — стоп-релиз</td></tr>
+      <tr><td>Юридические документы не готовы</td><td>Не запускать публичный сбор ПД и оплату; только закрытый тест без реальных клиентов</td><td>Любой вопрос по 152-ФЗ, оферте или РКН — юрист/владелец</td></tr>
+      <tr><td>Бот упал или не отвечает</td><td>Перезапустить через автозапуск, проверить лог; остановить рекламу до восстановления</td><td>Недоступность более 15 минут — дежурный; более 1 часа или деньги/данные — владелец</td></tr>
+      <tr><td>Не выдан чек самозанятого</td><td>Приостановить оплату/новые заказы, выставить чек вручную в «Мой налог» и сверить список</td><td>Более <span class="blank">____</span> заказов/день или регулярные сбои — подключать партнёра</td></tr>
+      <tr><td>Подозрение на утечку или взлом</td><td>Заблокировать пользователя, сохранить аудит, сменить токен MAX, проверить доступы</td><td>Немедленно владелец; при утечке ПД — юридическая оценка уведомлений</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">Порог «решаю сам»: технические сбои до 15 минут и расходы до <span class="blank">____</span> ₽. Всё, что касается ПД, юридических документов, денег сверх порога и недоступности дольше часа, — эскалация владельцу.</p>
+</section>
+
+<section>
+  <h2>Где задействованы люди: что говорить и чего не говорить</h2>
+  <div class="two-col">
+    <div class="card">
+      <h3>Клиенту</h3>
+      <p><strong>Говорить:</strong> «Оставьте задачу в MAX — специалист проверит её и подтвердит срок и стоимость в рабочее время».</p>
+      <p class="muted"><strong>Не говорить:</strong> «ИИ всё сделает сам», «точно за 10 минут», «чек не нужен».</p>
+    </div>
+    <div class="card">
+      <h3>Владельцу и администратору</h3>
+      <p><strong>Говорить:</strong> «Пилот запускаем после документов 152-ФЗ и стабильного webhook; чеки на старте — вручную».</p>
+      <p class="muted"><strong>Не говорить:</strong> «Всё готово к масштабному запуску» и «можно лить рекламу без проверки».</p>
+    </div>
+    <div class="card">
+      <h3>Юристу</h3>
+      <p><strong>Говорить:</strong> «ПД обрабатываются в РФ, внешний ИИ-провайдер не подключён; проверьте согласие, политику, оферту и необходимость уведомления РКН».</p>
+      <p class="muted"><strong>Не говорить:</strong> «Документы уже опубликованы» до их реальной публикации.</p>
+    </div>
+    <div class="card">
+      <h3>Партнёру или подрядчику</h3>
+      <p><strong>Говорить:</strong> «Запускаем пилот; зона ответственности и сроки — по пунктам плана, оплата после приёмки».</p>
+      <p class="muted"><strong>Не говорить:</strong> «Сделайте “как-нибудь”, потом разберёмся» — это ломает сроки и бюджет.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>После пилота: что можно не делать до первых клиентов</h2>
+  <div class="two-col">
+    <div class="card">
+      <h3>Отложить до спроса</h3>
+      <ul class="plain">
+        <li>Подключение ИИ-провайдера и договор по передаче данных</li>
+        <li>Приём файлов от клиента: типы, размер, антивирус, хранение</li>
+        <li>Автооплата и автоматические чеки через партнёра</li>
+        <li>Второй администратор и список <span class="mono">ADMIN_USER_IDS</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Сделать, когда появится объём</h3>
+      <ul class="plain">
+        <li>Автоочистка переписки, аудита, старых заявок и согласий</li>
+        <li>Переход с JSONL на базу данных и очередь</li>
+        <li>SEO, контент, партнёрская программа и собственный канал в MAX</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p><strong>Проверено 29.12.2026:</strong> текущий код работает на <span class="mono">home-sbba</span>; локально <span class="mono">selftest.cjs</span> — 58/58, <span class="mono">security-test.cjs</span> — 19/19; администратор задан вручную в <span class="mono">/home/home/delo54-maxbot-autostart.sh</span>; каталог — 750, данные и токен — 600.</p>
+  <p><strong>Перепроверить перед тратой денег:</strong> актуальные требования MAX к webhook и сертификатам, стоимость юридической проверки, домена и сервера, ставки рекламных кабинетов, а также актуальность тестов после каждого изменения кода.</p>
+  <p>Отметки в чекбоксах не сохраняются в предпросмотре и не используют localStorage — файл рассчитан на печать или сохранение в PDF.</p>
+</footer>
+</div>
+</body>
+</html>
