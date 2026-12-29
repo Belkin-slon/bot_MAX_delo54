@@ -11,17 +11,26 @@ const assert = require("assert");
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "delo54-max-selftest-"));
 process.env.DATA_DIR = tmpDir;
 process.env.MAX_TOKEN = ""; // сеть не используется: api подменён ниже
+process.env.ADMIN_USER_ID = "999";
 
 const bot = require("./max-bot.cjs");
 
 let midCounter = 0;
 let sent = [];
+let apiCalls = [];
 
 function resetSent() {
   sent = [];
+  apiCalls = [];
 }
 
 function mockApi(method, endpoint, query, body) {
+  apiCalls.push({
+    method,
+    endpoint,
+    query: Object.assign({}, query),
+    body: body == null ? body : JSON.parse(JSON.stringify(body)),
+  });
   if (endpoint === "/messages" && method === "POST") {
     const mid = "mid-" + ++midCounter;
     const record = { method, endpoint, query: Object.assign({}, query), body: JSON.parse(JSON.stringify(body || {})), mid };
@@ -33,7 +42,12 @@ function mockApi(method, endpoint, query, body) {
       },
     });
   }
-  if (endpoint === "/answers") return Promise.resolve({ success: true });
+  if (endpoint === "/answers") {
+    if (!body || (!body.message && !body.notification)) {
+      return Promise.reject(new Error("MAX API POST /answers: Invalid request. `message` or `notification` required"));
+    }
+    return Promise.resolve({ success: true });
+  }
   if (endpoint === "/updates") return Promise.resolve({ updates: [], marker: 1 });
   if (endpoint === "/uploads") return Promise.resolve({ url: "https://upload.test/upload" });
   return Promise.resolve({});
@@ -131,6 +145,27 @@ async function main() {
   assert.ok(ruleInvoice.text.includes("Счёт на оплату выставит специалист"));
   ok("autoReply: цена и запрос счёта (эскалация)");
 
+  // --- Рейтлимитер на пользователя ---
+  bot.__getStateForTests().rate = {};
+  const rateNow = 1800000000000;
+  for (let i = 0; i < 5; i++) {
+    assert.strictEqual(bot.checkUserRateLimit("rate-test", rateNow).allowed, true, "сообщение " + (i + 1));
+  }
+  const rlBlocked = bot.checkUserRateLimit("rate-test", rateNow);
+  assert.strictEqual(rlBlocked.allowed, false);
+  assert.strictEqual(rlBlocked.reason, "rate_limit");
+  assert.ok(rlBlocked.retryAfterMs > 0 && rlBlocked.retryAfterMs <= 10000, JSON.stringify(rlBlocked));
+  assert.ok(rlBlocked.message.includes("подождите"), rlBlocked.message);
+  assert.strictEqual(bot.checkUserRateLimit("rate-other", rateNow).allowed, true, "другой пользователь не должен блокироваться");
+  assert.strictEqual(bot.checkUserRateLimit("rate-test", rateNow + 10000).allowed, true);
+  const rateDay = new Date(rateNow + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  bot.__getStateForTests().rate["rate-day"] = { tokens: 5, lastRefill: rateNow, day: rateDay, dayCount: 300 };
+  const rlDaily = bot.checkUserRateLimit("rate-day", rateNow);
+  assert.strictEqual(rlDaily.allowed, false);
+  assert.strictEqual(rlDaily.reason, "daily_limit");
+  assert.ok(rlDaily.message.includes("лимит сообщений"), rlDaily.message);
+  ok("рейтлимитер: 5 сообщений подряд, затем пауза 10 сек; лимит на пользователя и сутки");
+
   // --- Сценарий: админ и клиент ---
   bot.__setApiForTests(mockApi);
   bot.__resetStateForTests();
@@ -142,7 +177,7 @@ async function main() {
     chat_id: 999,
     user: { user_id: 999, first_name: "Владелец", is_bot: false },
   });
-  assert.strictEqual(bot.__getStateForTests().adminUserId, "999");
+  assert.strictEqual(bot.__getStateForTests().adminUserId, "");
   assert.ok(lastTo(999).body.text.includes("Режим администратора"), lastTo(999).body.text);
   assert.ok(lastTo(999).body.text.includes("Пункты меню:"), lastTo(999).body.text);
   assert.ok(lastTo(999).body.text.includes("📋 Список заявок — выбрать заявку"), lastTo(999).body.text);
@@ -158,7 +193,7 @@ async function main() {
     chat_id: 111,
     user: { user_id: 111, first_name: "Иван", is_bot: false },
   });
-  assert.strictEqual(bot.__getStateForTests().adminUserId, "999");
+  assert.strictEqual(bot.__getStateForTests().adminUserId, "");
   assert.strictEqual(bot.__getStateForTests().chats["111"].step, "consent");
   const consentMsg = lastTo(111);
   assert.ok(consentMsg.body.text.includes("согласие на обработку персональных данных"), consentMsg.body.text);
@@ -180,6 +215,15 @@ async function main() {
 
   resetSent();
   await bot.handleUpdate(callbackUpdate(111, "consent:accept", "cb-consent"));
+  const answerCall = apiCalls.find((c) => c.endpoint === "/answers");
+  assert.ok(answerCall, "callback должен подтверждаться через POST /answers");
+  assert.strictEqual(answerCall.method, "POST");
+  assert.strictEqual(String(answerCall.query.callback_id), "cb-consent:accept");
+  assert.ok(
+    answerCall.body && typeof answerCall.body.notification === "string" && answerCall.body.notification.trim().length > 0,
+    JSON.stringify(answerCall.body)
+  );
+  ok("callback: POST /answers передаёт callback_id в query и непустой notification в теле");
   const consentState = bot.__getStateForTests().consents["111"];
   assert.ok(consentState && consentState.version === "1.0" && consentState.acceptedAt, JSON.stringify(consentState));
   assert.strictEqual(bot.__getStateForTests().chats["111"].step, "choose");
@@ -912,6 +956,28 @@ async function main() {
   assert.ok(lastTo(999).body.text.includes("Срок заявки изменён"), lastTo(999).body.text);
   assert.ok(lastTo(999).body.text.includes("осталось"), lastTo(999).body.text);
   ok("приоритет и срок заявки: админ меняет кнопками");
+
+  // --- Без ADMIN_USER_ID админ-функции отключены ---
+  const savedAdminEnv = process.env.ADMIN_USER_ID;
+  delete process.env.ADMIN_USER_ID;
+  resetSent();
+  await bot.handleUpdate({
+    update_type: "bot_started",
+    timestamp: Date.now(),
+    chat_id: 1001,
+    user: { user_id: 1001, first_name: "Не админ", is_bot: false },
+  });
+  const noAdminMsg = lastTo(1001);
+  assert.ok(noAdminMsg, "бот должен ответить пользователю");
+  assert.ok(!noAdminMsg.body.text.includes("Режим администратора"), noAdminMsg.body.text);
+  assert.ok(noAdminMsg.body.text.includes("согласие на обработку персональных данных"), noAdminMsg.body.text);
+  assert.strictEqual(bot.__getStateForTests().adminUserId, "");
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(1001, "adm:stats", "cb-no-admin-stats"));
+  assert.ok(lastTo(1001).body.text.includes("Предупреждение"), lastTo(1001).body.text);
+  assert.ok(!lastTo(1001).body.text.includes("Заявок всего"), lastTo(1001).body.text);
+  process.env.ADMIN_USER_ID = savedAdminEnv;
+  ok("без ADMIN_USER_ID первый пользователь не становится админом, админ-функции недоступны");
 
   console.log("\nВсе проверки пройдены: " + passed);
   fs.rmSync(tmpDir, { recursive: true, force: true });

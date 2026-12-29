@@ -1,6 +1,8 @@
 .DS_Store
 node_modules/
 *.log
+.multitool/
+.office-verify/
 
 # Секреты и локальные данные — не коммитить
 .max-token

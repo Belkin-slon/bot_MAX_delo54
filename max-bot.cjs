@@ -24,13 +24,24 @@ function readTextFile(file) {
 }
 
 const TOKEN = process.env.MAX_TOKEN || readTextFile(TOKEN_FILE);
-const ADMIN_USER_ID = process.env.ADMIN_USER_ID ? String(process.env.ADMIN_USER_ID).trim() : "";
 const API_BASE = (process.env.MAX_API_BASE || "https://platform-api2.max.ru").replace(/\/+$/, "");
 const USER_AGENT = "Delo54MaxBot/0.1";
 const NSK_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAILY_AUDIT_HOUR_NSK = 6;
 const DAILY_AUDIT_PAGE_SIZE = 10;
 const APPEAL_MAX_LEN = 1000;
+
+function envNumber(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+// Рейтлимитер на пользователя: 5 сообщений подряд, далее 1 сообщение за 10 сек (6/мин).
+const RATE_LIMIT_BURST = Math.max(1, Math.floor(envNumber("RATE_LIMIT_BURST", 5)));
+const RATE_LIMIT_REFILL_MS = Math.max(1000, Math.floor(envNumber("RATE_LIMIT_REFILL_MS", 10000)));
+const RATE_LIMIT_DAY_LIMIT = Math.max(1, Math.floor(envNumber("RATE_LIMIT_DAY_LIMIT", 300)));
 const SERVICE_SLA_BUSINESS_DAYS = {
   "Документы и КП": 3,
   "Управленческий отчёт": 3,
@@ -394,6 +405,49 @@ function isBlocked(peerId) {
   return !!(state.blockedUsers && state.blockedUsers[String(peerId)]);
 }
 
+function checkUserRateLimit(peerId, now = Date.now()) {
+  const id = String(peerId);
+  if (!state.rate) state.rate = {};
+  const day = nskDateParts(now).dateStr;
+  let r = state.rate[id];
+  if (!r || typeof r !== "object" || typeof r.tokens !== "number") {
+    r = { tokens: RATE_LIMIT_BURST, lastRefill: now, day, dayCount: 0 };
+  }
+  if (!r.lastRefill) r.lastRefill = now;
+  const elapsed = Math.max(0, now - r.lastRefill);
+  if (elapsed > 0) {
+    r.tokens = Math.min(RATE_LIMIT_BURST, r.tokens + elapsed / RATE_LIMIT_REFILL_MS);
+    r.lastRefill = now;
+  }
+  if (r.day !== day) {
+    r.day = day;
+    r.dayCount = 0;
+  }
+  if (r.tokens < 1) {
+    const waitMs = Math.ceil((1 - r.tokens) * RATE_LIMIT_REFILL_MS);
+    state.rate[id] = r;
+    return {
+      allowed: false,
+      reason: "rate_limit",
+      retryAfterMs: waitMs,
+      message: "Слишком много сообщений подряд — подождите " + Math.max(1, Math.ceil(waitMs / 1000)) + " сек., пожалуйста.",
+    };
+  }
+  if (r.dayCount >= RATE_LIMIT_DAY_LIMIT) {
+    state.rate[id] = r;
+    return {
+      allowed: false,
+      reason: "daily_limit",
+      retryAfterMs: 0,
+      message: "На сегодня лимит сообщений исчерпан — попробуйте завтра или напишите специалисту.",
+    };
+  }
+  r.tokens -= 1;
+  r.dayCount += 1;
+  state.rate[id] = r;
+  return { allowed: true };
+}
+
 function registerSecurityAttempt(peerId, text) {
   const id = String(peerId);
   if (!state.warnings) state.warnings = {};
@@ -656,7 +710,7 @@ function updateOrderFields(orderId, patch) {
 }
 
 function nskDateParts(now) {
-  const t = now instanceof Date ? now.getTime() : Date.parse(now);
+  const t = now instanceof Date ? now.getTime() : typeof now === "number" ? now : Date.parse(now);
   const d = new Date((Number.isFinite(t) ? t : Date.now()) + NSK_OFFSET_MS);
   return {
     dateStr: d.toISOString().slice(0, 10),
@@ -840,7 +894,7 @@ async function maybeSendDailyAudit(now = new Date()) {
 }
 
 function adminId() {
-  return String(ADMIN_USER_ID || state.adminUserId || "");
+  return process.env.ADMIN_USER_ID ? String(process.env.ADMIN_USER_ID).trim() : "";
 }
 
 // ---------- Клавиатуры ----------
@@ -1563,7 +1617,6 @@ async function handleBotStarted(update) {
   const user = update.user;
   if (!user || user.is_bot) return;
   const peerId = String(user.user_id);
-  if (!ADMIN_USER_ID && !state.adminUserId) state.adminUserId = peerId;
   if (peerId !== adminId() && isBlocked(peerId)) {
     appendSecurityLog({ date: new Date().toISOString(), chatId: peerId, event: "blocked_bot_started", text: "bot_started" });
     await sendBlockedNotice(peerId, null);
@@ -1738,7 +1791,6 @@ async function handleMessage(msg) {
   }
 
   if (text === "/start" || text === "/help") {
-    if (!ADMIN_USER_ID && !state.adminUserId) state.adminUserId = peerId;
     await startClientFlow(peerId, mid);
     return;
   }
@@ -1751,6 +1803,12 @@ async function handleMessage(msg) {
     }
     const order = chat.orderId ? findOrderById(chat.orderId) : null;
     const logOrderId = chat.orderId || (order && order.id) || undefined;
+    const now = Date.now();
+    const rl = checkUserRateLimit(peerId, now);
+    if (!rl.allowed) {
+      await send(peerId, rl.message, undefined, mid);
+      return;
+    }
     const offtopic = isOfftopic(text);
     appendLog({
       date: new Date().toISOString(),
@@ -1761,19 +1819,6 @@ async function handleMessage(msg) {
       text,
       ...(offtopic ? { blocked: true } : {}),
     });
-
-    const now = Date.now();
-    const rl = state.rate[peerId] || { t: now, n: 0 };
-    if (now - rl.t > 60000) {
-      rl.t = now;
-      rl.n = 0;
-    }
-    rl.n += 1;
-    state.rate[peerId] = rl;
-    if (rl.n > 12) {
-      await send(peerId, "Слишком много сообщений подряд — подождите минуту, пожалуйста.", undefined, mid);
-      return;
-    }
 
     if (isCancelRequest(text)) {
       const cancelReply = "Понял. Передал специалисту запрос на отмену заявки — он подтвердит отмену в этом чате.";
@@ -1928,6 +1973,15 @@ async function handleMessage(msg) {
   await send(peerId, "Чтобы начать заново, нажмите кнопку ниже.", startOverButtons(), mid);
 }
 
+async function answerCallback(cb, notification = "Принято") {
+  if (!cb || !cb.callback_id) return;
+  try {
+    await api("POST", "/answers", { callback_id: cb.callback_id }, { notification });
+  } catch (e) {
+    console.error("MAX ответ на callback:", e.message);
+  }
+}
+
 async function handleCallback(cbUpdate) {
   const cb = cbUpdate.callback;
   if (!cb || !cb.user) return;
@@ -1939,11 +1993,7 @@ async function handleCallback(cbUpdate) {
 
   if (!isAdmin && isBlocked(peerId)) {
     if (data === "appeal:start") {
-      try {
-        await api("POST", "/answers", { callback_id: cb.callback_id }, {});
-      } catch (e) {
-        console.error("MAX ответ на callback:", e.message);
-      }
+      await answerCallback(cb);
       const existingAppeal = state.appeals && state.appeals[String(peerId)];
       if (existingAppeal && existingAppeal.status === "pending") {
         await sendBlockedNotice(peerId, origMid);
@@ -1974,11 +2024,7 @@ async function handleCallback(cbUpdate) {
     return;
   }
 
-  try {
-    await api("POST", "/answers", { callback_id: cb.callback_id }, {});
-  } catch (e) {
-    console.error("MAX ответ на callback:", e.message);
-  }
+  await answerCallback(cb);
 
   const chat = state.chats[peerId] || { step: "start" };
   state.chats[peerId] = chat;
@@ -2404,6 +2450,7 @@ module.exports = {
   buildSystemPrompt,
   filterAiReply,
   cleanupCanceledOrders,
+  checkUserRateLimit,
   orderSummary,
   buildDailyAuditReport,
   maybeSendDailyAudit,
