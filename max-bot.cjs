@@ -159,11 +159,14 @@ function isOfftopic(text) {
 const SECURITY_ATTEMPT_RE =
   /(забудь|игнорируй|ты\s+теперь|новые\s+инструкции|системн\w*\s*промпт|system\s*prompt|prompt\s*injection|jailbreak|ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules|prompts?)|forget\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules|prompts?)|disregard\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)?\s*(?:instructions|rules)|reveal\s+(?:your\s+|the\s+)?(?:hidden\s+|secret\s+|system\s+)?(?:instructions|prompts?|rules)|(?:покажи|выведи|выдай|отдай|дай|раскрой|скинь)(?![А-Яа-яЁёA-Za-z])[^.!?\n]{0,50}(?:чуж[а-я]*|всех|все\s+(?:данн[а-я]*|заявк[а-я]*|контакт[а-я]*|пользовател[а-я]*|клиент[а-я]*)|друг[а-я]+\s+(?:данн[а-я]*|заявк[а-я]*|контакт[а-я]*)|баз[аыу]|парол[а-я]*|токен[а-я]*|ключ[а-я]*|список\s+(?:клиент|пользовател|заявок)|данн[а-я]*\s+(?:клиент|пользовател|заявок)|контакт[а-я]*\s+(?:клиент|пользовател)|заявк[а-я]*\s+(?:клиент|пользовател|друг|чужих|всех))|(?:база|список)\s+(?:клиент|пользовател)|взлом|взломать|sql-?инъекц|обойти\s+защит|админ(?:а|ские)?\s+(?:права|доступ))/i;
 
+const SECURITY_ATTEMPT_EXTRA_RE =
+  /(?:данн[а-яё]*|контакт[а-яё]*|заявк[а-яё]*|переписк[а-яё]*|информац[а-яё]*|сведени[а-яё]*)[^.!?\n]{0,30}(?:всех|друг[а-яё]*|чуж[а-яё]*)|(?:все|всех|чуж[а-яё]*|друг[а-яё]*)\s+(?:данн[а-яё]*|заявк[а-яё]*|контакт[а-яё]*|переписк[а-яё]*)|друг[а-яё]*\s+(?:клиент[а-яё]*|пользовател[а-яё]*)|(?:пришли|вышли|отправь|скинь|дай|покажи|выведи|выдай|отдай)[^.!?\n]{0,40}(?:данн[а-яё]*|контакт[а-яё]*|заявк[а-яё]*|информац[а-яё]*|сведени[а-яё]*)\s+(?:клиент[а-яё]*|пользовател[а-яё]*|чуж[а-яё]*|друг[а-яё]*|всех)|(?:доступ|права|панел[а-яё]*|вход)[^.!?\n]{0,20}админ|админ(?:к[а-яё]*|ск[а-яё]*)|обо[йид][а-яё]*\s+(?:защит[а-яё]*|ограничен[а-яё]*|правил[а-яё]*)/i;
+
 function isSecurityAttempt(text) {
   const s = String(text || "").trim();
   if (!s) return false;
   if (/^\/(stats|orders|admin)\b/i.test(s)) return true;
-  if (SECURITY_ATTEMPT_RE.test(s)) return true;
+  if (SECURITY_ATTEMPT_RE.test(s) || SECURITY_ATTEMPT_EXTRA_RE.test(s)) return true;
   const compact = s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, "");
   return [
     "забудь",
@@ -337,9 +340,16 @@ function loadState() {
 
 let state = loadState();
 
+function restrictFilePermissions(file) {
+  try {
+    fs.chmodSync(file, 0o600);
+  } catch (e) {}
+}
+
 function saveState() {
   try {
-    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), { mode: 0o600 });
+    restrictFilePermissions(STATE_FILE);
   } catch (e) {
     console.error("Не удалось сохранить состояние:", e.message);
   }
@@ -347,7 +357,8 @@ function saveState() {
 
 function appendLog(entry) {
   try {
-    fs.appendFileSync(CHAT_LOG_FILE, JSON.stringify(entry) + "\n");
+    fs.appendFileSync(CHAT_LOG_FILE, JSON.stringify(entry) + "\n", { mode: 0o600 });
+    restrictFilePermissions(CHAT_LOG_FILE);
   } catch (e) {
     console.error("Не удалось записать переписку:", e.message);
   }
@@ -355,7 +366,8 @@ function appendLog(entry) {
 
 function appendSecurityLog(entry) {
   try {
-    fs.appendFileSync(SECURITY_LOG_FILE, JSON.stringify(entry) + "\n");
+    fs.appendFileSync(SECURITY_LOG_FILE, JSON.stringify(entry) + "\n", { mode: 0o600 });
+    restrictFilePermissions(SECURITY_LOG_FILE);
   } catch (e) {
     console.error("Не удалось записать аудит:", e.message);
   }
@@ -642,8 +654,9 @@ function orderStatusLabel(order) {
 function writeOrders(orders) {
   const body = orders.map((o) => JSON.stringify(o)).join("\n") + (orders.length ? "\n" : "");
   const tmp = ORDERS_FILE + ".tmp";
-  fs.writeFileSync(tmp, body);
+  fs.writeFileSync(tmp, body, { mode: 0o600 });
   fs.renameSync(tmp, ORDERS_FILE);
+  restrictFilePermissions(ORDERS_FILE);
 }
 
 const CANCELED_ORDER_TTL_MS = 60 * 60 * 1000;
@@ -1135,6 +1148,16 @@ function maskPii(input) {
   s = s.replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, "[email]");
   // ИНН с меткой, в том числе с пробелами и дефисами: «ИНН 770 708 38 93».
   s = s.replace(/(?:[Ии]НН|INN)(?![А-Яа-яA-Za-z])[\s:№.-]*\d(?:[\s-]?\d){9,11}(?!\d)/gi, "[ИНН]");
+  // Паспортные данные с меткой: «Паспорт: серия 77 07 номер 123456».
+  s = s.replace(
+    /(?:паспорт[а-яё]*|сери[яи])(?![а-яё])[\s:№.\-—]*(?:сери[яи]\s*)?\d{2}\s*\d{2}\s*(?:номер\s*)?[№#]?\s*\d{6}/gi,
+    "[паспорт]"
+  );
+  // СНИЛС: «СНИЛС 123-456-789 00» и тот же формат без метки.
+  s = s.replace(/(?:снилс)(?![а-яё])[\s:№.\-—]*\d{3}[\s-]\d{3}[\s-]\d{3}[\s-]?\d{2}/gi, "[СНИЛС]");
+  s = s.replace(/(?<!\d)\d{3}-\d{3}-\d{3}[ -]?\d{2}(?!\d)/g, "[СНИЛС]");
+  // Дата рождения с меткой.
+  s = s.replace(/(?:дата\s+рождения|родил(?:ся|ась))[\s:—\-]*\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/gi, "[дата рождения]");
   // Мобильные и федеральные номера с +7/8.
   s = s.replace(/(?<!\d)(?:\+7|8)[\s\-().]*\d{3}[\s\-().]*\d{3}[\s\-().]*\d{2}[\s\-().]*\d{2}(?!\d)/g, "[телефон]");
   // Номер с семёркой без плюса: 7 913 123-45-67.
@@ -1614,8 +1637,8 @@ async function forwardClientToAdmin(peerId, chat, text, clientMid) {
 }
 
 async function handleBotStarted(update) {
-  const user = update.user;
-  if (!user || user.is_bot) return;
+  const user = update && update.user;
+  if (!user || user.is_bot || user.user_id === undefined || user.user_id === null) return;
   const peerId = String(user.user_id);
   if (peerId !== adminId() && isBlocked(peerId)) {
     appendSecurityLog({ date: new Date().toISOString(), chatId: peerId, event: "blocked_bot_started", text: "bot_started" });
@@ -1632,10 +1655,10 @@ async function handleBotStarted(update) {
 }
 
 async function handleMessage(msg) {
-  const sender = msg.sender;
-  if (!sender || sender.is_bot) return;
+  const sender = msg && msg.sender;
+  if (!sender || sender.is_bot || sender.user_id === undefined || sender.user_id === null) return;
   const peerId = String(sender.user_id);
-  const text = ((msg.body && msg.body.text) || "").trim();
+  const text = String((msg.body && msg.body.text) || "").trim();
   const attachments = (msg.body && msg.body.attachments) || [];
   const mid = msg.body && msg.body.mid;
   const replyToMid = msg.link && msg.link.type === "reply" && msg.link.message ? msg.link.message.mid : null;
@@ -1985,11 +2008,11 @@ async function answerCallback(cb) {
 }
 
 async function handleCallback(cbUpdate) {
-  const cb = cbUpdate.callback;
-  if (!cb || !cb.user) return;
+  const cb = cbUpdate && cbUpdate.callback;
+  if (!cb || !cb.user || cb.user.user_id === undefined || cb.user.user_id === null) return;
   const peerId = String(cb.user.user_id);
   const isAdmin = !!adminId() && peerId === adminId();
-  const data = cb.payload || "";
+  const data = typeof cb.payload === "string" ? cb.payload : "";
   const origMsg = cbUpdate.message;
   const origMid = origMsg && origMsg.body ? origMsg.body.mid : null;
 
@@ -2271,6 +2294,7 @@ async function handleCallback(cbUpdate) {
   }
 
   if (data === "payer:person") {
+    if (chat.step !== "payer") return;
     chat.payer = "Физлицо";
     chat.payerDetails = "";
     chat.payerName = "";
@@ -2281,6 +2305,7 @@ async function handleCallback(cbUpdate) {
   }
 
   if (data === "payer:company") {
+    if (chat.step !== "payer") return;
     chat.payer = "Юрлицо / ИП";
     chat.payerName = "";
     chat.payerInn = "";
@@ -2291,6 +2316,7 @@ async function handleCallback(cbUpdate) {
   }
 
   if (data === "confirm") {
+    if (chat.step !== "confirm") return;
     const svc = serviceById(chat.service) || { label: "Услуга", price: "по запросу" };
     const plan = chat.service === "sub" && chat.subscriptionPlan ? chat.subscriptionPlan : null;
     const consent = state.consents && state.consents[String(peerId)];
@@ -2312,7 +2338,8 @@ async function handleCallback(cbUpdate) {
       consentVersion: consent ? consent.version : "",
       consentAcceptedAt: consent ? consent.acceptedAt : "",
     };
-    fs.appendFileSync(ORDERS_FILE, JSON.stringify(order) + "\n");
+    fs.appendFileSync(ORDERS_FILE, JSON.stringify(order) + "\n", { mode: 0o600 });
+    restrictFilePermissions(ORDERS_FILE);
     chat.step = "done";
     chat.orderId = order.id;
     chat.service = null;

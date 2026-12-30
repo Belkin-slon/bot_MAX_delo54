@@ -244,34 +244,34 @@ footer p{margin:0 0 6px}
 
 <section>
   <h2><span class="num">4</span>Smoke-тест в живом MAX</h2>
-  <div class="phase">после webhook и юридического минимума · один прогон на двух аккаунтах</div>
+  <div class="phase">статус: пройден 29.12.2026</div>
   <ul class="checklist">
     <li>
-      <input type="checkbox" id="c30">
+      <input type="checkbox" id="c30" checked>
       <label for="c30">Администратор открывает бота и видит «Режим администратора»
         <span class="why">Проверить именно тот MAX-аккаунт, чей user_id записан в <span class="mono">ADMIN_USER_ID</span>; второй аккаунт не должен видеть админ-меню.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c31">
+      <input type="checkbox" id="c31" checked>
       <label for="c31">Клиент проходит заявку целиком: согласие → услуга → описание → контакт → плательщик → ИНН → подтверждение
         <span class="why">Проверить, что заявка появилась в <span class="mono">заявки.jsonl</span>, а администратору пришло уведомление.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c32">
+      <input type="checkbox" id="c32" checked>
       <label for="c32">Администратор отвечает реплаем, отправляет PDF, меняет статус; клиент открывает «Мои заявки»
         <span class="why">Проверить все обещанные каналы коммуникации, а не только приём заявки.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c33">
+      <input type="checkbox" id="c33" checked>
       <label for="c33">Проверить блокировку и разблокировку, объяснительную и отсутствие ошибок <span class="mono">POST /answers</span> в логе
         <span class="why">Если кнопки или админ-действия ломаются, платный трафик запускать нельзя.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c34">
+      <input type="checkbox" id="c34" checked>
       <label for="c34">Проверить доставку ежедневного аудита в 06:00 НСК администратору
         <span class="why">Отчёт должен уходить только на <span class="mono">ADMIN_USER_ID</span> и не дублироваться в тот же день.</span>
       </label>
