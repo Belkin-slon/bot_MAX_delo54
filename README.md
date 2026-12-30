@@ -61,7 +61,7 @@ MAX-версия бота «Дело 54». Создана рядом с Telegram
 
 Файлы, которые появятся при работе (в git не попадают): `.max-token`, `.max-state.json`, `заявки.jsonl`, `переписка.jsonl`, `аудит.jsonl`, `.max-ca.pem`.
 
-`ADMIN_USER_ID` в `.ops-templates/` не хранится: автозапуск и уведомления читают `$APP_DIR/.env` или `/home/home/.config/delo54maxbot.env` и не стартуют, если переменная не задана.
+`ADMIN_USER_ID` в `.ops-templates/` не хранится: автозапуск и уведомления читают `$APP_DIR/.env` или `/home/home/.config/delo54-maxbot.env` и не стартуют, если переменная не задана.
 
 ## Быстрый старт
 
