@@ -638,7 +638,10 @@ function readOrdersRaw() {
 
 const ORDER_STATUSES = [
   { id: "new", label: "🆕 Новая", title: "Новая" },
+  { id: "assigned", label: "📨 Передан специалисту", title: "Передан специалисту" },
+  { id: "waiting_invoice", label: "🧾 Ожидание выставления счёта", title: "Ожидание выставления счёта" },
   { id: "in_progress", label: "🔧 В работе", title: "В работе" },
+  { id: "awaiting_confirmation", label: "📝 Ожидание подтверждения", title: "Ожидание подтверждения" },
   { id: "done", label: "✅ Выполнена", title: "Выполнена" },
   { id: "canceled", label: "❌ Отменена", title: "Отменена" },
 ];
@@ -690,16 +693,26 @@ function readOrders() {
   return readOrdersRaw();
 }
 
-function updateOrderStatus(orderId, statusId) {
+function updateOrderStatus(orderId, statusId, meta = {}) {
   const status = ORDER_STATUSES.find((s) => s.id === statusId);
   if (!status) return null;
   const orders = readOrders();
   const order = orders.find((o) => o.id === orderId);
   if (!order) return null;
+  const now = new Date().toISOString();
   order.status = status.id;
-  order.updatedAt = new Date().toISOString();
-  if (status.id === "canceled") order.canceledAt = order.updatedAt;
+  order.updatedAt = now;
+  if (status.id === "canceled") order.canceledAt = now;
   else delete order.canceledAt;
+  if (!Array.isArray(order.statusHistory)) order.statusHistory = [];
+  order.statusHistory.push({
+    status: status.id,
+    at: now,
+    by: meta.by || "admin",
+    ...(meta.note ? { note: String(meta.note).slice(0, 200) } : {}),
+  });
+  if (order.statusHistory.length > 50) order.statusHistory = order.statusHistory.slice(-50);
+  if (meta.patch && typeof meta.patch === "object") Object.assign(order, meta.patch);
   writeOrders(orders);
   return order;
 }
@@ -720,6 +733,105 @@ function updateOrderFields(orderId, patch) {
   Object.assign(order, patch);
   writeOrders(orders);
   return order;
+}
+
+const CLIENT_CONFIRM_RE =
+  /^(?:я\s+)?(?:подтверждаю(?:\s+выполнение)?|работа\s+выполнена|выполнено|принято|принимаю|все\s+принято|все\s+готово|готово|нет\s+замечаний|да,\s*все\s+верно)\s*[.!]*$/i;
+const CLIENT_ISSUE_RE =
+  /^(?:есть\s+замечания|замечания|не\s+принято|не\s+принимаю|не\s+готово|нужно\s+доработать|доработать|переделать|исправить)(?:\s|[.,!]|$)/i;
+
+function normalizeClientText(text) {
+  return String(text || "").trim().toLowerCase().replace(/ё/g, "е");
+}
+
+function isClientConfirmationText(text) {
+  return CLIENT_CONFIRM_RE.test(normalizeClientText(text));
+}
+
+function isClientIssueText(text) {
+  return CLIENT_ISSUE_RE.test(normalizeClientText(text));
+}
+
+async function requestClientConfirmation(order) {
+  if (!order) return;
+  await send(
+    order.chatId,
+    "Специалист передал результат по заявке " +
+      order.id +
+      ". Подтвердите, пожалуйста, что работа выполнена — это закроет заявку. Можно нажать кнопку или написать «подтверждаю».",
+    [
+      [{ type: "callback", text: "✅ Подтверждаю выполнение", payload: "order:confirm:" + order.id }],
+      [{ type: "callback", text: "✍️ Есть замечания", payload: "order:issue:" + order.id }],
+    ]
+  );
+}
+
+async function confirmOrderByClient(order, peerId, replyToMid) {
+  const now = new Date().toISOString();
+  const updated = updateOrderStatus(order.id, "done", {
+    by: "client",
+    note: "клиент подтвердил выполнение",
+    patch: { clientConfirmedAt: now, completedBy: "client" },
+  });
+  if (!updated) return null;
+  appendLog({
+    date: now,
+    chatId: String(peerId),
+    orderId: order.id,
+    from: "client",
+    text: "✅ Клиент подтвердил выполнение работы",
+  });
+  await send(peerId, "Спасибо! Заявка " + order.id + " отмечена выполненной.", undefined, replyToMid);
+  await notifyAdmin(
+    "✅ Клиент " + peerId + " подтвердил выполнение заявки " + order.id + ".",
+    String(peerId),
+    replyToMid,
+    [[{ type: "callback", text: "Открыть заявку " + order.id, payload: "adm:order:" + order.id }]]
+  );
+  return updated;
+}
+
+async function rejectOrderByClient(order, peerId, replyToMid) {
+  const now = new Date().toISOString();
+  const updated = updateOrderStatus(order.id, "in_progress", {
+    by: "client",
+    note: "клиент вернул на доработку",
+    patch: { clientIssueAt: now },
+  });
+  if (!updated) return null;
+  appendLog({
+    date: now,
+    chatId: String(peerId),
+    orderId: order.id,
+    from: "client",
+    text: "✍️ Клиент не принял работу и вернул заявку на доработку",
+  });
+  await send(
+    peerId,
+    "Понял. Напишите, пожалуйста, что нужно доработать — специалист увидит сообщение в этом чате.",
+    undefined,
+    replyToMid
+  );
+  await notifyAdmin(
+    "✍️ Клиент " + peerId + " не принял работу по заявке " + order.id + ". Заявка возвращена в работу.",
+    String(peerId),
+    replyToMid,
+    [[{ type: "callback", text: "Открыть заявку " + order.id, payload: "adm:order:" + order.id }]]
+  );
+  return updated;
+}
+
+async function handleClientCompletionMessage(peerId, order, text, mid) {
+  if (!order || order.status !== "awaiting_confirmation") return false;
+  if (isClientConfirmationText(text)) {
+    await confirmOrderByClient(order, peerId, mid);
+    return true;
+  }
+  if (isClientIssueText(text)) {
+    await rejectOrderByClient(order, peerId, mid);
+    return true;
+  }
+  return false;
 }
 
 function nskDateParts(now) {
@@ -828,11 +940,13 @@ function sortOrdersForAudit(orders, now) {
 function auditTaskLine(order, now) {
   const priority = orderIsPriority(order) ? "⭐ " : "";
   const contact = String(order.contact || "").replace(/\s+/g, " ").trim();
+  const statusTag = order.status && order.status !== "in_progress" ? " — " + orderStatusLabel(order) : "";
   return (
     priority +
     order.id +
     " — " +
     order.service +
+    statusTag +
     (contact ? " — " + contact : "") +
     " — " +
     orderDeadlineLine(order, now)
@@ -855,7 +969,16 @@ function buildDailyAuditReport(now = new Date()) {
   const nowMs = Number.isFinite(nowDate.getTime()) ? nowDate.getTime() : Date.now();
   const startMs = nowMs - 24 * 60 * 60 * 1000;
   const orders = readOrders();
-  const active = orders.filter((o) => o && (o.status === "new" || !o.status || o.status === "in_progress"));
+  const active = orders.filter(
+    (o) =>
+      o &&
+      (!o.status ||
+        o.status === "new" ||
+        o.status === "assigned" ||
+        o.status === "waiting_invoice" ||
+        o.status === "in_progress" ||
+        o.status === "awaiting_confirmation")
+  );
   const inProgress = sortOrdersForAudit(
     active.filter((o) => o.status === "in_progress"),
     nowDate
@@ -986,6 +1109,15 @@ function subscriptionPolicyText() {
     "\n\nУсловия: оплата за месяц (предоплата, счёт пришлёт специалист); задача — один результат (документ, КП, презентация до 10 слайдов, правки в рамках задачи); срочные задачи сверх пакета — +20%; неиспользованные задачи на следующий месяц не переносятся; сайт-визитка оплачивается отдельно (для «Про» — скидка 15%).\n" +
     "Выберите тариф кнопкой ниже или опишите, какие услуги и объём нужны в месяц, — подберём индивидуально."
   );
+}
+
+function buildPayerDetails(chat) {
+  const parts = [];
+  if (chat.payerName) parts.push(chat.payerName);
+  if (chat.payerInn) parts.push("ИНН " + chat.payerInn);
+  if (chat.payerKpp) parts.push("КПП " + chat.payerKpp);
+  if (chat.payerAddress) parts.push(chat.payerAddress);
+  return parts.join(", ");
 }
 
 function orderSummary(chat) {
@@ -1241,6 +1373,7 @@ function autoReply(text, order) {
   const price = order ? order.price : "";
   const out = [];
   let notifyAdmin = false;
+  let invoiceRequested = false;
 
   if (has("привет", "здравств", "добрый день", "добрый вечер", "доброе утро")) {
     out.push("Здравствуйте! Спасибо, что написали. Что уточнить по заявке — сроки, стоимость или состав работ?");
@@ -1262,6 +1395,7 @@ function autoReply(text, order) {
   }
   if (has("счет", "оплат", "предоплат", "реквизит", "платеж", "платить")) {
     notifyAdmin = true;
+    invoiceRequested = true;
     out.push(
       "Счёт на оплату выставит специалист и пришлёт его сюда же, в этот чат — обычно в течение рабочего дня после согласования деталей. Оплата после получения счёта."
     );
@@ -1273,14 +1407,15 @@ function autoReply(text, order) {
   }
   if (has("готов", "согласен", "давайте", "начинаем", "поехали", "да, делаем")) {
     notifyAdmin = true;
+    invoiceRequested = true;
     out.push("Отлично! Передал специалисту — он выставит счёт и напишет вам в этот же чат.");
   }
   if (has("спасибо", "благодар")) {
     out.push("Пожалуйста! Если появятся вопросы — пишите сюда, отвечу в этом же чате.");
   }
 
-  if (out.length) return { text: out.join("\n\n"), notifyAdmin };
-  return { text: "", notifyAdmin: false };
+  if (out.length) return { text: out.join("\n\n"), notifyAdmin, invoiceRequested };
+  return { text: "", notifyAdmin: false, invoiceRequested: false };
 }
 
 // ---------- Сценарий ----------
@@ -1409,18 +1544,48 @@ function orderCorrespondencePreview(order) {
   return title + "\n" + formatted.text;
 }
 
+function invoiceDataText(order) {
+  const lines = [];
+  const payerType =
+    order.payerSubtype === "org"
+      ? "Юрлицо (организация)"
+      : order.payerSubtype === "ip"
+      ? "ИП"
+      : order.payerSubtype === "person"
+      ? "Физлицо"
+      : order.payer || "не указан";
+  lines.push("Плательщик: " + payerType);
+  if (order.payerName) lines.push((order.payerKind === "person" ? "ФИО" : "Наименование") + ": " + order.payerName);
+  if (order.payerInn) lines.push("ИНН: " + order.payerInn);
+  if (order.payerKpp) lines.push("КПП: " + order.payerKpp);
+  if (order.payerAddress) lines.push("Адрес: " + order.payerAddress);
+  if (!order.payerName && !order.payerInn && !order.payerKpp && !order.payerAddress && order.payerDetails) {
+    lines.push("Данные: " + order.payerDetails);
+  }
+  return lines.join("\n");
+}
+
 function orderCardText(order) {
   const lines = [
     "Заявка " + order.id + " — " + orderStatusLabel(order),
     "Услуга: " + order.service + (order.price ? " (" + order.price + ")" : ""),
     "Задача: " + (order.desc || "—"),
     "Контакт: " + (order.contact || "—"),
-    "Плательщик: " + (order.payer || "не указан") + (order.payerDetails ? " — " + order.payerDetails : ""),
     "Приоритет: " + orderPriorityLabel(order),
     "Дата: " + (order.date || "—"),
   ];
   if (order.subscriptionPlanLabel) lines.push("Тариф: " + order.subscriptionPlanLabel);
+  if (Array.isArray(order.statusHistory) && order.statusHistory.length > 0) {
+    lines.push(
+      "История статусов: " +
+        order.statusHistory
+          .slice(-5)
+          .map((h) => orderStatusById(h.status).title + (h.by ? " (" + h.by + ")" : ""))
+          .join(" → ")
+    );
+  }
   if (order.updatedAt) lines.push("Обновлена: " + order.updatedAt);
+  lines.push("", "🧾 Данные для счёта:", invoiceDataText(order));
   lines.push(orderDeadlineLine(order), "", orderCorrespondencePreview(order));
   return lines.join("\n");
 }
@@ -1492,9 +1657,9 @@ function adminListButtons() {
 }
 
 function orderStatusButtons(orderId) {
-  return ORDER_STATUSES.map((s) => [
-    { type: "callback", text: s.label, payload: "adm:status:" + orderId + ":" + s.id },
-  ]).concat([
+  return ORDER_STATUSES.filter((s) => s.id !== "done")
+    .map((s) => [{ type: "callback", text: s.label, payload: "adm:status:" + orderId + ":" + s.id }])
+    .concat([
     [
       { type: "callback", text: "⭐ Приоритет", payload: "adm:prio:" + orderId },
       { type: "callback", text: "📅 Срок", payload: "adm:due:" + orderId },
@@ -1566,6 +1731,14 @@ async function startAdminTest(peerId, chat, replyMid) {
   chat.service = null;
   chat.desc = "";
   chat.contact = "";
+  chat.payer = "";
+  chat.payerKind = "";
+  chat.payerSubtype = "";
+  chat.payerName = "";
+  chat.payerInn = "";
+  chat.payerKpp = "";
+  chat.payerAddress = "";
+  chat.payerDetails = "";
   chat.orderId = null;
   await send(
     peerId,
@@ -1616,8 +1789,12 @@ async function startClientFlow(peerId, replyMid) {
   chat.desc = "";
   chat.contact = "";
   chat.payer = "";
+  chat.payerKind = "";
+  chat.payerSubtype = "";
   chat.payerName = "";
   chat.payerInn = "";
+  chat.payerKpp = "";
+  chat.payerAddress = "";
   chat.payerDetails = "";
   chat.orderId = null;
   state.chats[peerId] = chat;
@@ -1824,8 +2001,9 @@ async function handleMessage(msg) {
       const o = lastOrderByChat(peerId);
       if (o) chat.orderId = o.id;
     }
-    const order = chat.orderId ? findOrderById(chat.orderId) : null;
+    let order = chat.orderId ? findOrderById(chat.orderId) : null;
     const logOrderId = chat.orderId || (order && order.id) || undefined;
+    if (await handleClientCompletionMessage(peerId, order, text, mid)) return;
     const now = Date.now();
     const rl = checkUserRateLimit(peerId, now);
     if (!rl.allowed) {
@@ -1863,6 +2041,13 @@ async function handleMessage(msg) {
     }
 
     const rule = autoReply(text, order);
+    if (rule.invoiceRequested && order && (order.status === "new" || order.status === "assigned")) {
+      const updated = updateOrderStatus(order.id, "waiting_invoice", {
+        by: "auto",
+        note: "клиент запросил счёт",
+      });
+      if (updated) order = updated;
+    }
     const replyText = rule.text;
     if (replyText) {
       await send(peerId, replyText, undefined, mid);
@@ -1871,7 +2056,9 @@ async function handleMessage(msg) {
         await notifyAdmin(
           "🧾 Клиент " +
             (chat.orderId ? "(заявка " + chat.orderId + ") " : "") +
-            "— нужен счёт:\n\n" +
+            "— нужен счёт" +
+            (order && order.status === "waiting_invoice" ? "\nСтатус заявки: " + orderStatusLabel(order) : "") +
+            ":\n\n" +
             text +
             "\n\nОтвет клиенту:\n" +
             replyText +
@@ -1959,11 +2146,46 @@ async function handleMessage(msg) {
     return;
   }
 
+  if (chat.step === "payer_person_name") {
+    if (!text) {
+      await send(peerId, "Укажите ФИО плательщика (как должно быть в счёте).", undefined, mid);
+      return;
+    }
+    chat.payerKind = "person";
+    chat.payerSubtype = "person";
+    chat.payerName = text;
+    chat.payerInn = "";
+    chat.payerKpp = "";
+    chat.payerAddress = "";
+    chat.payerDetails = buildPayerDetails(chat);
+    chat.step = "payer_person_inn";
+    await send(peerId, "Укажите ИНН физлица (12 цифр) или напишите «нет».", undefined, mid);
+    return;
+  }
+
+  if (chat.step === "payer_person_inn") {
+    const raw = String(text || "").trim();
+    const digits = raw.replace(/\D/g, "");
+    const noInn = /^(нет|нет инн|без инн|не знаю)$/i.test(raw);
+    if (!noInn && !/^\d{12}$/.test(digits)) {
+      await send(peerId, "ИНН физлица — 12 цифр. Пришлите цифры или напишите «нет».", undefined, mid);
+      return;
+    }
+    chat.payerKind = "person";
+    chat.payerSubtype = "person";
+    chat.payerInn = noInn ? "" : digits;
+    chat.payerDetails = buildPayerDetails(chat);
+    chat.step = "payer_address";
+    await send(peerId, "Укажите адрес плательщика для счёта.", undefined, mid);
+    return;
+  }
+
   if (chat.step === "company_name") {
     if (!text) {
       await send(peerId, "Укажите название организации или ИП (как в документах).", undefined, mid);
       return;
     }
+    chat.payerKind = "company";
     chat.payerName = text;
     chat.step = "company_inn";
     await send(peerId, "Теперь укажите ИНН (10 цифр для организации или 12 цифр для ИП).", undefined, mid);
@@ -1981,8 +2203,49 @@ async function handleMessage(msg) {
       );
       return;
     }
+    chat.payerKind = "company";
+    chat.payerSubtype = digits.length === 10 ? "org" : "ip";
     chat.payerInn = digits;
-    chat.payerDetails = (chat.payerName ? chat.payerName + ", " : "") + "ИНН " + digits;
+    chat.payerKpp = "";
+    chat.payerAddress = "";
+    chat.payerDetails = buildPayerDetails(chat);
+    if (chat.payerSubtype === "org") {
+      chat.step = "company_kpp";
+      await send(peerId, "Укажите КПП организации (9 цифр).", undefined, mid);
+      return;
+    }
+    chat.step = "payer_address";
+    await send(peerId, "Укажите юридический адрес ИП для счёта.", undefined, mid);
+    return;
+  }
+
+  if (chat.step === "company_kpp") {
+    const digits = text.replace(/\D/g, "");
+    if (!/^\d{9}$/.test(digits)) {
+      await send(peerId, "КПП должен состоять из 9 цифр. Пришлите, пожалуйста, только цифры.", undefined, mid);
+      return;
+    }
+    chat.payerKpp = digits;
+    chat.payerDetails = buildPayerDetails(chat);
+    chat.step = "payer_address";
+    await send(peerId, "Укажите юридический адрес организации для счёта.", undefined, mid);
+    return;
+  }
+
+  if (chat.step === "payer_address") {
+    if (!text) {
+      await send(
+        peerId,
+        chat.payerKind === "person"
+          ? "Укажите адрес плательщика для счёта."
+          : "Укажите юридический адрес плательщика для счёта.",
+        undefined,
+        mid
+      );
+      return;
+    }
+    chat.payerAddress = text;
+    chat.payerDetails = buildPayerDetails(chat);
     chat.step = "confirm";
     await send(peerId, orderSummary(chat), confirmButtons(), mid);
     return;
@@ -2088,6 +2351,32 @@ async function handleCallback(cbUpdate) {
 
   if (data === "my:orders") {
     await send(peerId, clientOrdersText(peerId), isAdmin ? adminBackButtons() : undefined, origMid);
+    return;
+  }
+
+  if (data.startsWith("order:confirm:") || data.startsWith("order:issue:")) {
+    const parts = data.split(":");
+    const action = parts[1];
+    const orderId = parts.slice(2).join(":");
+    const order = findOrderById(orderId);
+    if (!order || String(order.chatId) !== peerId) {
+      await send(peerId, "Заявка не найдена или принадлежит другому пользователю.", undefined, origMid);
+      return;
+    }
+    if (order.status === "done") {
+      await send(peerId, "Заявка " + order.id + " уже выполнена.", undefined, origMid);
+      return;
+    }
+    if (order.status === "canceled") {
+      await send(peerId, "Заявка " + order.id + " отменена.", undefined, origMid);
+      return;
+    }
+    if (order.status !== "awaiting_confirmation") {
+      await send(peerId, "Заявка " + order.id + " ещё не передана на подтверждение.", undefined, origMid);
+      return;
+    }
+    if (action === "confirm") await confirmOrderByClient(order, peerId, origMid);
+    else await rejectOrderByClient(order, peerId, origMid);
     return;
   }
 
@@ -2224,12 +2513,31 @@ async function handleCallback(cbUpdate) {
       const parts = action.split(":");
       const statusId = parts[parts.length - 1];
       const id = parts.slice(1, -1).join(":");
-      const order = updateOrderStatus(id, statusId);
+      if (statusId === "done") {
+        await send(
+          peerId,
+          "Статус «Выполнена» ставится только после подтверждения клиента. Переведите заявку в «📝 Ожидание подтверждения» — клиент получит кнопку подтверждения.",
+          adminBackButtons(),
+          origMid
+        );
+        return;
+      }
+      const order = updateOrderStatus(id, statusId, { by: "admin" });
       if (!order) {
         await send(peerId, "Не удалось обновить статус: заявка или статус не найдены.", adminListButtons(), origMid);
         return;
       }
-      await send(peerId, "Статус заявки обновлён.\n\n" + orderCardText(order), orderStatusButtons(id), origMid);
+      let confirmationNote = "";
+      if (statusId === "awaiting_confirmation") {
+        await requestClientConfirmation(order);
+        confirmationNote = "\n\nКлиенту отправлен запрос на подтверждение выполнения.";
+      }
+      await send(
+        peerId,
+        "Статус заявки обновлён." + confirmationNote + "\n\n" + orderCardText(order),
+        orderStatusButtons(id),
+        origMid
+      );
       return;
     }
     if (action === "test") {
@@ -2296,19 +2604,27 @@ async function handleCallback(cbUpdate) {
   if (data === "payer:person") {
     if (chat.step !== "payer") return;
     chat.payer = "Физлицо";
+    chat.payerKind = "person";
+    chat.payerSubtype = "person";
     chat.payerDetails = "";
     chat.payerName = "";
     chat.payerInn = "";
-    chat.step = "confirm";
-    await send(peerId, orderSummary(chat), confirmButtons(), origMid);
+    chat.payerKpp = "";
+    chat.payerAddress = "";
+    chat.step = "payer_person_name";
+    await send(peerId, "Укажите ФИО плательщика (как должно быть в счёте).", undefined, origMid);
     return;
   }
 
   if (data === "payer:company") {
     if (chat.step !== "payer") return;
     chat.payer = "Юрлицо / ИП";
+    chat.payerKind = "company";
+    chat.payerSubtype = "";
     chat.payerName = "";
     chat.payerInn = "";
+    chat.payerKpp = "";
+    chat.payerAddress = "";
     chat.payerDetails = "";
     chat.step = "company_name";
     await send(peerId, "Укажите название организации или ИП (как в документах).", undefined, origMid);
@@ -2320,19 +2636,26 @@ async function handleCallback(cbUpdate) {
     const svc = serviceById(chat.service) || { label: "Услуга", price: "по запросу" };
     const plan = chat.service === "sub" && chat.subscriptionPlan ? chat.subscriptionPlan : null;
     const consent = state.consents && state.consents[String(peerId)];
+    const nowIso = new Date().toISOString();
     const order = {
       id: "З-" + Date.now(),
-      date: new Date().toISOString(),
+      date: nowIso,
       chatId: peerId,
-      status: "new",
+      status: "assigned",
+      statusHistory: [{ status: "assigned", at: nowIso, by: "auto" }],
+      assignedAt: nowIso,
       service: svc.label,
       price: plan ? plan.price : svc.price,
       desc: chat.desc || "",
       contact: chat.contact || "",
       payer: chat.payer || "",
+      payerKind: chat.payerKind || "",
+      payerSubtype: chat.payerSubtype || "",
       payerName: chat.payerName || "",
       payerInn: chat.payerInn || "",
-      payerDetails: chat.payerDetails || "",
+      payerKpp: chat.payerKpp || "",
+      payerAddress: chat.payerAddress || "",
+      payerDetails: chat.payerDetails || buildPayerDetails(chat),
       subscriptionPlan: plan ? plan.id : "",
       subscriptionPlanLabel: plan ? plan.label : "",
       consentVersion: consent ? consent.version : "",
@@ -2347,20 +2670,29 @@ async function handleCallback(cbUpdate) {
     chat.desc = "";
     chat.contact = "";
     chat.payer = null;
+    chat.payerKind = "";
+    chat.payerSubtype = "";
     chat.payerName = "";
     chat.payerInn = "";
+    chat.payerKpp = "";
+    chat.payerAddress = "";
     chat.payerDetails = "";
     if (peerId === adminId()) chat.testing = false;
     saveState();
     await send(
       peerId,
-      "Спасибо! Заявка " + order.id + " принята. Можете задавать вопросы прямо здесь — отвечу в этом же чате, счёт тоже пришлю сюда.",
+      "Спасибо! Заявка " +
+        order.id +
+        " принята и передана специалисту. Специалист изучит задачу и напишет вам в этот чат. Если нужно что-то уточнить или добавить — напишите здесь.",
       undefined,
       origMid
     );
     await notifyAdmin(
       "🔔 Новая заявка " +
         order.id +
+        "\n" +
+        "Статус: " +
+        orderStatusLabel(order) +
         "\n" +
         "Услуга: " +
         order.service +
@@ -2372,10 +2704,9 @@ async function handleCallback(cbUpdate) {
         "\n" +
         "Контакт: " +
         order.contact +
-        "\n" +
-        "Плательщик: " +
-        (order.payer || "не указан") +
-        (order.payerDetails ? " — " + order.payerDetails : "") +
+        "\n\n" +
+        "🧾 Данные для счёта:\n" +
+        invoiceDataText(order) +
         "\n\n" +
         "Чтобы ответить клиенту, нажмите «Ответить» (Reply) на это сообщение — ответ придёт ему в чат бота.",
       peerId,
@@ -2391,8 +2722,12 @@ async function handleCallback(cbUpdate) {
     chat.desc = "";
     chat.contact = "";
     chat.payer = "";
+    chat.payerKind = "";
+    chat.payerSubtype = "";
     chat.payerName = "";
     chat.payerInn = "";
+    chat.payerKpp = "";
+    chat.payerAddress = "";
     chat.payerDetails = "";
     chat.orderId = null;
     await send(peerId, "Заявка отменена. Чтобы начать заново, нажмите кнопку ниже.", startOverButtons(), origMid);

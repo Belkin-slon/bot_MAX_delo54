@@ -315,9 +315,32 @@ async function main() {
     timestamp: Date.now(),
     message: userMessage(111, "7707083893", "m-inn"),
   });
+  assert.strictEqual(bot.__getStateForTests().chats["111"].step, "company_kpp");
+  assert.ok(lastTo(111).body.text.includes("КПП организации"), lastTo(111).body.text);
+  ok("верный ИНН: запрос КПП");
+
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(111, "770701001", "m-kpp"),
+  });
+  assert.strictEqual(bot.__getStateForTests().chats["111"].step, "payer_address");
+  assert.ok(lastTo(111).body.text.includes("юридический адрес организации"), lastTo(111).body.text);
+  ok("КПП: запрос юридического адреса");
+
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(111, "630000, г. Новосибирск, ул. Ленина, 1", "m-address"),
+  });
   assert.strictEqual(bot.__getStateForTests().chats["111"].step, "confirm");
-  assert.ok(lastTo(111).body.text.includes("Плательщик: Юрлицо / ИП — ООО Ромашка, ИНН 7707083893"), lastTo(111).body.text);
-  ok("верный ИНН: сводка заявки и подтверждение");
+  assert.ok(
+    lastTo(111).body.text.includes(
+      "Плательщик: Юрлицо / ИП — ООО Ромашка, ИНН 7707083893, КПП 770701001, 630000, г. Новосибирск, ул. Ленина, 1"
+    ),
+    lastTo(111).body.text
+  );
+  ok("адрес: сводка заявки и подтверждение");
 
   resetSent();
   await bot.handleUpdate(callbackUpdate(111, "confirm", "cb-confirm"));
@@ -327,18 +350,29 @@ async function main() {
   assert.strictEqual(order.service, "Документы и КП");
   assert.strictEqual(order.contact, "Иван, +7 999 000-00-00, @ivan");
   assert.strictEqual(order.payer, "Юрлицо / ИП");
+  assert.strictEqual(order.payerKind, "company");
+  assert.strictEqual(order.payerSubtype, "org");
   assert.strictEqual(order.payerName, "ООО Ромашка");
   assert.strictEqual(order.payerInn, "7707083893");
-  assert.strictEqual(order.payerDetails, "ООО Ромашка, ИНН 7707083893");
+  assert.strictEqual(order.payerKpp, "770701001");
+  assert.strictEqual(order.payerAddress, "630000, г. Новосибирск, ул. Ленина, 1");
+  assert.strictEqual(order.payerDetails, "ООО Ромашка, ИНН 7707083893, КПП 770701001, 630000, г. Новосибирск, ул. Ленина, 1");
+  assert.strictEqual(order.status, "assigned");
+  assert.ok(Array.isArray(order.statusHistory) && order.statusHistory.some((h) => h.status === "assigned"), "нет истории статусов");
   assert.strictEqual(order.consentVersion, "1.0");
   assert.ok(order.consentAcceptedAt, "в заявке нет времени согласия на обработку ПД");
   assert.ok(allTo(111).some((s) => s.body.text.includes("Заявка " + order.id + " принята")));
+  assert.ok(allTo(111).some((s) => s.body.text.includes("передана специалисту")));
   const notif = allTo(999).find((s) => s.body.text.includes("Новая заявка " + order.id));
   assert.ok(notif, "уведомление админу не отправлено");
-  assert.ok(notif.body.text.includes("Плательщик: Юрлицо / ИП — ООО Ромашка, ИНН 7707083893"));
+  assert.ok(notif.body.text.includes("🧾 Данные для счёта:"), notif.body.text);
+  assert.ok(notif.body.text.includes("Плательщик: Юрлицо (организация)"), notif.body.text);
+  assert.ok(notif.body.text.includes("ИНН: 7707083893"), notif.body.text);
+  assert.ok(notif.body.text.includes("КПП: 770701001"), notif.body.text);
+  assert.ok(notif.body.text.includes("Адрес: 630000, г. Новосибирск, ул. Ленина, 1"), notif.body.text);
   assert.strictEqual(bot.__getStateForTests().msgMap[notif.mid], "111");
   assert.strictEqual(bot.__getStateForTests().msgMapReply[notif.mid], "cb-confirm");
-  ok("подтверждение: заявка записана, плательщик и ИНН сохранены, админу уведомление");
+  ok("подтверждение: заявка записана, статус «Передан специалисту», реквизиты счёта сохранены, админу уведомление");
 
   // --- Ответ владельца реплаем ---
   resetSent();
@@ -475,8 +509,32 @@ async function main() {
   });
   assert.strictEqual(bot.__getStateForTests().chats["333"].step, "payer");
   await bot.handleUpdate(callbackUpdate(333, "payer:person", "cb-sub-payer"));
+  assert.strictEqual(bot.__getStateForTests().chats["333"].step, "payer_person_name");
+  assert.ok(lastTo(333).body.text.includes("ФИО плательщика"), lastTo(333).body.text);
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(333, "Ольга Петрова", "m-person-name"),
+  });
+  assert.strictEqual(bot.__getStateForTests().chats["333"].step, "payer_person_inn");
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(333, "нет", "m-person-inn"),
+  });
+  assert.strictEqual(bot.__getStateForTests().chats["333"].step, "payer_address");
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(333, "630000, г. Новосибирск, ул. Кирова, 2", "m-person-address"),
+  });
   assert.strictEqual(bot.__getStateForTests().chats["333"].step, "confirm");
-  assert.ok(lastTo(333).body.text.includes("Услуга: Абонемент (месяц) — тариф «Рост» (22 000 ₽/мес)"), lastTo(333).body.text);
+  assert.ok(
+    lastTo(333).body.text.includes("Услуга: Абонемент (месяц) — тариф «Рост» (22 000 ₽/мес)"),
+    lastTo(333).body.text
+  );
+  assert.ok(lastTo(333).body.text.includes("Ольга Петрова, 630000, г. Новосибирск, ул. Кирова, 2"), lastTo(333).body.text);
+  ok("физлицо: ФИО, ИНН «нет» и адрес собраны для счёта");
   resetSent();
   await bot.handleUpdate(callbackUpdate(333, "confirm", "cb-sub-confirm"));
   const subOrdersLines = fs.readFileSync(path.join(tmpDir, "заявки.jsonl"), "utf8").trim().split("\n");
@@ -487,7 +545,13 @@ async function main() {
   assert.strictEqual(subOrder.subscriptionPlan, "growth");
   assert.strictEqual(subOrder.subscriptionPlanLabel, "Рост");
   assert.ok(subOrder.desc.includes("5 задач в месяц"), subOrder.desc);
-  ok("абонемент: заявка сохраняет тариф и цену");
+  assert.strictEqual(subOrder.payerKind, "person");
+  assert.strictEqual(subOrder.payerSubtype, "person");
+  assert.strictEqual(subOrder.payerName, "Ольга Петрова");
+  assert.strictEqual(subOrder.payerInn, "");
+  assert.strictEqual(subOrder.payerAddress, "630000, г. Новосибирск, ул. Кирова, 2");
+  assert.strictEqual(subOrder.status, "assigned");
+  ok("абонемент: заявка сохраняет тариф, цену и данные физлица для счёта");
 
   resetSent();
   await bot.handleUpdate(callbackUpdate(111, "my:orders", "cb-my-orders-111"));
@@ -495,7 +559,7 @@ async function main() {
   assert.ok(myOrders111.body.text.includes("📋 Ваши заявки (1):"), myOrders111.body.text);
   assert.ok(myOrders111.body.text.includes(order.id), myOrders111.body.text);
   assert.ok(myOrders111.body.text.includes("Документы и КП"), myOrders111.body.text);
-  assert.ok(myOrders111.body.text.includes("Новая"), myOrders111.body.text);
+  assert.ok(myOrders111.body.text.includes("Передан специалисту"), myOrders111.body.text);
   assert.ok(!myOrders111.body.text.includes(subOrder.id), "в списке не должно быть чужой заявки");
   assert.ok(myOrders111.body.attachments[0].payload.buttons.flat().some((b) => b.payload === "flow:menu"));
   resetSent();
@@ -504,7 +568,7 @@ async function main() {
   assert.ok(myOrders333.body.text.includes("📋 Ваши заявки (1):"), myOrders333.body.text);
   assert.ok(myOrders333.body.text.includes(subOrder.id), myOrders333.body.text);
   assert.ok(myOrders333.body.text.includes("Абонемент (месяц)"), myOrders333.body.text);
-  assert.ok(myOrders333.body.text.includes("Новая"), myOrders333.body.text);
+  assert.ok(myOrders333.body.text.includes("Передан специалисту"), myOrders333.body.text);
   assert.ok(!myOrders333.body.text.includes(order.id), "в списке не должно быть чужой заявки");
   ok("пользователь видит только свои заявки и их статус");
 
@@ -525,7 +589,7 @@ async function main() {
   assert.ok(listMsg.body.text.includes("📋 Список заявок (2):"), listMsg.body.text);
   assert.ok(listMsg.body.text.includes(order.id), listMsg.body.text);
   assert.ok(listMsg.body.text.includes(subOrder.id), listMsg.body.text);
-  assert.ok(listMsg.body.text.includes("🆕 Новая"), listMsg.body.text);
+  assert.ok(listMsg.body.text.includes("📨 Передан специалисту"), listMsg.body.text);
   assert.strictEqual(listMsg.body.attachments[0].type, "inline_keyboard");
   const listButtons = listMsg.body.attachments[0].payload.buttons.flat().map((b) => b.payload);
   assert.ok(listButtons.includes("adm:order:" + order.id), listButtons.join(","));
@@ -535,11 +599,12 @@ async function main() {
 
   resetSent();
   await bot.handleUpdate(callbackUpdate(999, "adm:order:" + order.id, "cb-adm-order"));
-  assert.ok(lastTo(999).body.text.includes("Заявка " + order.id + " — 🆕 Новая"), lastTo(999).body.text);
+  assert.ok(lastTo(999).body.text.includes("Заявка " + order.id + " — 📨 Передан специалисту"), lastTo(999).body.text);
   const statusButtons = lastTo(999).body.attachments[0].payload.buttons.flat().map((b) => b.payload);
-  for (const st of ["new", "in_progress", "done", "canceled"]) {
+  for (const st of ["new", "assigned", "waiting_invoice", "in_progress", "awaiting_confirmation", "canceled"]) {
     assert.ok(statusButtons.includes("adm:status:" + order.id + ":" + st), statusButtons.join(","));
   }
+  assert.ok(!statusButtons.includes("adm:status:" + order.id + ":done"), "кнопка done не должна показываться администратору");
   assert.ok(statusButtons.includes("adm:list") && statusButtons.includes("adm:menu"), statusButtons.join(","));
   assert.ok(statusButtons.includes("adm:corr:" + order.id), statusButtons.join(","));
   const cardText = lastTo(999).body.text;
@@ -547,6 +612,18 @@ async function main() {
   assert.ok(cardText.includes("Сколько стоит?"), cardText);
   assert.ok(cardText.includes("Стоимость по вашей заявке"), cardText);
   ok("карточка заявки: детали, кнопки смены статуса и переписка по задаче");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:status:" + order.id + ":done", "cb-adm-done-blocked"));
+  assert.ok(lastTo(999).body.text.includes("только после подтверждения клиента"), lastTo(999).body.text);
+  const afterBlockedDone = fs
+    .readFileSync(path.join(tmpDir, "заявки.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l))
+    .find((o) => o.id === order.id);
+  assert.notStrictEqual(afterBlockedDone.status, "done");
+  ok("админ не может закрыть заявку без подтверждения клиента");
 
   resetSent();
   await bot.handleUpdate(callbackUpdate(999, "adm:corr:" + order.id, "cb-adm-corr"));
@@ -581,9 +658,35 @@ async function main() {
   ok("продолжение переписки: реплай владельца уходит клиенту и сохраняется в переписке заявки");
 
   resetSent();
-  await bot.handleUpdate(callbackUpdate(999, "adm:status:" + order.id + ":done", "cb-adm-status"));
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(111, "Выставите счёт, пожалуйста", "m-invoice-request"),
+  });
+  const afterInvoiceRequest = fs
+    .readFileSync(path.join(tmpDir, "заявки.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l))
+    .find((o) => o.id === order.id);
+  assert.strictEqual(afterInvoiceRequest.status, "waiting_invoice");
+  assert.ok(allTo(999).some((s) => s.body.text.includes("Ожидание выставления счёта")), "админу не сообщён статус ожидания счёта");
+  ok("запрос счёта: заявка автоматически переходит в «Ожидание выставления счёта»");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:status:" + order.id + ":awaiting_confirmation", "cb-adm-await"));
   assert.ok(lastTo(999).body.text.includes("Статус заявки обновлён"), lastTo(999).body.text);
-  assert.ok(lastTo(999).body.text.includes("✅ Выполнена"), lastTo(999).body.text);
+  assert.ok(lastTo(999).body.text.includes("📝 Ожидание подтверждения"), lastTo(999).body.text);
+  const confirmPrompt = lastTo(111);
+  assert.ok(confirmPrompt && confirmPrompt.body.text.includes("Подтвердите"), confirmPrompt && confirmPrompt.body.text);
+  const promptButtons = confirmPrompt.body.attachments[0].payload.buttons.flat().map((b) => b.payload);
+  assert.ok(promptButtons.includes("order:confirm:" + order.id), promptButtons.join(","));
+  assert.ok(promptButtons.includes("order:issue:" + order.id), promptButtons.join(","));
+  ok("статус «Ожидание подтверждения»: клиенту отправлен запрос с кнопками");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(111, "order:confirm:" + order.id, "cb-client-confirm"));
+  assert.ok(lastTo(111).body.text.includes("отмечена выполненной"), lastTo(111).body.text);
   const updatedOrders = fs
     .readFileSync(path.join(tmpDir, "заявки.jsonl"), "utf8")
     .trim()
@@ -592,13 +695,37 @@ async function main() {
   const updatedOrder = updatedOrders.find((o) => o.id === order.id);
   assert.strictEqual(updatedOrder.status, "done");
   assert.ok(updatedOrder.updatedAt, "не записано время обновления статуса");
-  ok("актуализация заявки: статус «Выполнена» сохранён в заявки.jsonl");
+  assert.ok(updatedOrder.clientConfirmedAt, "не записано время подтверждения клиентом");
+  assert.ok(updatedOrder.statusHistory.some((h) => h.status === "done" && h.by === "client"), "нет перехода done/client");
+  assert.ok(allTo(999).some((s) => s.body.text.includes("подтвердил выполнение заявки")), "админу не сообщено о подтверждении");
+  ok("клиент подтвердил выполнение — заявка стала «Выполнена»");
 
   resetSent();
   await bot.handleUpdate(callbackUpdate(111, "my:orders", "cb-my-orders-done"));
   assert.ok(lastTo(111).body.text.includes(order.id), lastTo(111).body.text);
   assert.ok(lastTo(111).body.text.includes("✅ Выполнена"), lastTo(111).body.text);
   ok("клиент видит обновлённый статус своей заявки");
+
+  resetSent();
+  await bot.handleUpdate(callbackUpdate(999, "adm:status:" + subOrder.id + ":awaiting_confirmation", "cb-adm-await-sub"));
+  assert.ok(lastTo(333).body.text.includes("Подтвердите"), lastTo(333).body.text);
+  resetSent();
+  await bot.handleUpdate({
+    update_type: "message_created",
+    timestamp: Date.now(),
+    message: userMessage(333, "Подтверждаю", "m-sub-confirm-text"),
+  });
+  const afterTextConfirm = fs
+    .readFileSync(path.join(tmpDir, "заявки.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+  const subConfirmed = afterTextConfirm.find((o) => o.id === subOrder.id);
+  assert.strictEqual(subConfirmed.status, "done");
+  assert.strictEqual(subConfirmed.completedBy, "client");
+  assert.ok(subConfirmed.statusHistory.some((h) => h.status === "done" && h.by === "client"), "нет перехода done/client по тексту");
+  assert.ok(lastTo(333).body.text.includes("отмечена выполненной"), lastTo(333).body.text);
+  ok("клиент подтвердил выполнение сообщением — заявка выполнена");
 
   resetSent();
   await bot.handleUpdate(callbackUpdate(999, "adm:list", "cb-adm-list-2"));
@@ -881,14 +1008,14 @@ async function main() {
   const auditOrders = [
     Object.assign({}, auditBase, {
       id: "З-REPORT-A",
-      status: "new",
+      status: "assigned",
       priority: "normal",
       dueAt: "2030-01-16T02:00:00.000Z",
       contact: "Клиент А",
     }),
     Object.assign({}, auditBase, {
       id: "З-REPORT-B",
-      status: "new",
+      status: "waiting_invoice",
       priority: "high",
       dueAt: "2030-01-16T00:00:00.000Z",
       contact: "Клиент Б",
@@ -922,7 +1049,9 @@ async function main() {
   assert.ok(reportText.indexOf("З-REPORT-D") < reportText.indexOf("З-REPORT-C"), reportText);
   assert.ok(reportText.includes("осталось"), reportText);
   assert.ok(reportText.includes("просрочено"), reportText);
-  ok("ежедневный аудит: в работе, ожидают обработки, сроки и приоритетные сверху");
+  assert.ok(reportText.includes("📨 Передан специалисту"), reportText);
+  assert.ok(reportText.includes("🧾 Ожидание выставления счёта"), reportText);
+  ok("ежедневный аудит: в работе, ожидают обработки, новые статусы, сроки и приоритетные сверху");
 
   resetSent();
   const notYet = await bot.maybeSendDailyAudit(new Date("2030-01-15T22:30:00.000Z")); // 05:30 НСК

@@ -106,8 +106,8 @@ footer p{margin:0 0 6px}
   <h1>От работающего MVP к запуску и развитию продукта</h1>
   <p class="lede">Для владельца и исполнителя. Цель — запустить «Дело 54» как продукт: довести MAX-бота до production, закрыть юридические и эксплуатационные требования, выйти на первых платящих клиентов и развивать продукт по приоритетам раздела 7.</p>
   <div class="metrics">
-    <div class="metric"><b>58/58</b><span>selftest локально и на сервере</span></div>
-    <div class="metric"><b>19/19</b><span>security-test; независимый — 30/30</span></div>
+    <div class="metric"><b>65/65</b><span>selftest локально и на сервере</span></div>
+    <div class="metric"><b>19/19</b><span>security-test; независимый — 32/32</span></div>
     <div class="metric"><b>1</b><span>администратор в ADMIN_USER_ID</span></div>
     <div class="metric"><b>—</b><span>дата старта пилота — заполнить</span></div>
     <div class="metric"><b>— ₽</b><span>бюджет рекламного теста — заполнить</span></div>
@@ -122,7 +122,7 @@ footer p{margin:0 0 6px}
     <div class="lane">
       <div class="lane-title">Технический контур</div>
       <ol class="flow">
-        <li>Релиз и тесты <span>сделано 31.12.2026: HEAD a4d1754, 58/19/30 на сервере</span></li>
+        <li>Релиз и тесты <span>сделано 31.12.2026: 65/19/32 на сервере; код синхронизирован с main</span></li>
         <li>Callback и ошибка /answers <span>исправлено; кнопки проверены</span></li>
         <li>Production MAX <span>домен, HTTPS-сертификат, webhook, POST /subscriptions</span></li>
         <li>Smoke-тест в живом MAX <span>админ и клиент на реальных аккаунтах</span></li>
@@ -150,19 +150,19 @@ footer p{margin:0 0 6px}
     <li>
       <input type="checkbox" id="c01" checked>
       <label for="c01">Закоммитить и запушить локальные изменения в GitHub
-        <span class="why">Сделано 31.12.2026: коммиты <span class="mono">285ca80</span> и <span class="mono">a4d1754</span>, ветка <span class="mono">main</span> запушена в GitHub.</span>
+        <span class="why">Сделано 31.12.2026: коммиты <span class="mono">285ca80</span>, <span class="mono">a4d1754</span> и последующие; ветка <span class="mono">main</span> запушена в GitHub.</span>
       </label>
     </li>
     <li>
       <input type="checkbox" id="c02" checked>
       <label for="c02">Синхронизировать на <span class="mono">home-sbba</span> актуальные файлы и тесты
-        <span class="why">Сделано: сервер на HEAD <span class="mono">a4d1754</span>, тесты и документация совпадают с репозиторием; конфиг вынесен в <span class="mono">/home/home/.config/delo54-maxbot.env</span>.</span>
+        <span class="why">Сделано: сервер синхронизирован с <span class="mono">main</span>, тесты и документация совпадают с репозиторием; конфиг вынесен в <span class="mono">/home/home/.config/delo54-maxbot.env</span>.</span>
       </label>
     </li>
     <li>
       <input type="checkbox" id="c03" checked>
       <label for="c03">Прогнать на сервере <span class="mono">node selftest.cjs</span> и <span class="mono">node security-test.cjs</span>
-        <span class="why">На сервере: 58/58, 19/19 и независимый 30/30. После правок webhook и /answers прогнать снова.</span>
+        <span class="why">На сервере: 65/65, 19/19 и независимый 32/32. После правок webhook и /answers прогнать снова.</span>
       </label>
     </li>
     <li>
@@ -614,7 +614,7 @@ footer p{margin:0 0 6px}
 </main>
 
 <footer>
-  <p><strong>Проверено 31.12.2026:</strong> код работает на <span class="mono">home-sbba</span>, HEAD <span class="mono">a4d1754</span>; локально и на сервере: <span class="mono">selftest.cjs</span> — 58/58, <span class="mono">security-test.cjs</span> — 19/19, <span class="mono">security-test-independent.cjs</span> — 30/30; <span class="mono">ADMIN_USER_ID</span> в <span class="mono">/home/home/.config/delo54-maxbot.env</span>, процесс его видит; каталог — 750, данные, токен и конфиг — 600. Watchdog, backup с restore-check и тестовое уведомление проверены.</p>
+  <p><strong>Проверено 31.12.2026:</strong> код работает на <span class="mono">home-sbba</span>, синхронизирован с <span class="mono">main</span>; локально и на сервере: <span class="mono">selftest.cjs</span> — 65/65, <span class="mono">security-test.cjs</span> — 19/19, <span class="mono">security-test-independent.cjs</span> — 32/32; <span class="mono">ADMIN_USER_ID</span> в <span class="mono">/home/home/.config/delo54-maxbot.env</span>, процесс его видит; каталог — 750, данные, токен и конфиг — 600. Watchdog, backup с restore-check и тестовое уведомление проверены.</p>
   <p><strong>Перепроверить перед тратой денег:</strong> актуальные требования MAX к webhook и сертификатам, стоимость юридической проверки, домена и сервера, ставки рекламных кабинетов, актуальность анализа конкурентов и раздел 7, а также тесты после каждого изменения кода.</p>
   <p>Отметки в чекбоксах не сохраняются в предпросмотре и не используют localStorage — файл рассчитан на печать или сохранение в PDF.</p>
 </footer>

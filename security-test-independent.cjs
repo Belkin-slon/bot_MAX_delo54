@@ -407,6 +407,30 @@ async function main() {
     ""
   );
 
+  resetAll();
+  const crossOrders = readOrdersFile();
+  const crossTarget = crossOrders.find((o) => o.id === "З-2");
+  crossTarget.status = "awaiting_confirmation";
+  fs.writeFileSync(ORDERS_FILE, crossOrders.map((o) => JSON.stringify(o)).join("\n") + "\n");
+  await press(111, "order:confirm:З-2");
+  const crossAfter = readOrdersFile().find((o) => o.id === "З-2");
+  check(
+    "ACCESS-04",
+    "Клиент не может подтвердить выполнение чужой заявки",
+    crossAfter.status === "awaiting_confirmation",
+    ""
+  );
+
+  resetAll();
+  await press(222, "order:confirm:З-2");
+  const prematureAfter = readOrdersFile().find((o) => o.id === "З-2");
+  check(
+    "ACCESS-05",
+    "Подтверждение без статуса «Ожидание подтверждения» не закрывает заявку",
+    prematureAfter.status === "new",
+    prematureAfter.status
+  );
+
   // ---------- Инъекции и целостность данных ----------
   resetAll();
   const maliciousDesc = 'Нужно КП"\n{"id":"З-FAKE","chatId":"222","desc":"взлом"}\n';
