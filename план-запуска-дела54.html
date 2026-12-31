@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>План запуска «Дело 54»</title>
+<title>План запуска и развития «Дело 54»</title>
 <style>
 :root{
   --bg:#F7F9FC;
@@ -102,12 +102,12 @@ footer p{margin:0 0 6px}
 <body>
 <div class="page">
 <header>
-  <div class="eyebrow">Дело 54 · план запуска · проверено 29.12.2026</div>
-  <h1>От работающего MVP к запуску продукта</h1>
-  <p class="lede">Для владельца и исполнителя. Цель — запустить «Дело 54» как продукт: довести MAX-бота до production, закрыть юридические и эксплуатационные требования и выйти на первых платящих клиентов.</p>
+  <div class="eyebrow">Дело 54 · план запуска и развития · проверено 31.12.2026</div>
+  <h1>От работающего MVP к запуску и развитию продукта</h1>
+  <p class="lede">Для владельца и исполнителя. Цель — запустить «Дело 54» как продукт: довести MAX-бота до production, закрыть юридические и эксплуатационные требования, выйти на первых платящих клиентов и развивать продукт по приоритетам раздела 7.</p>
   <div class="metrics">
-    <div class="metric"><b>58/58</b><span>selftest локально</span></div>
-    <div class="metric"><b>19/19</b><span>security-test локально</span></div>
+    <div class="metric"><b>58/58</b><span>selftest локально и на сервере</span></div>
+    <div class="metric"><b>19/19</b><span>security-test; независимый — 30/30</span></div>
     <div class="metric"><b>1</b><span>администратор в ADMIN_USER_ID</span></div>
     <div class="metric"><b>—</b><span>дата старта пилота — заполнить</span></div>
     <div class="metric"><b>— ₽</b><span>бюджет рекламного теста — заполнить</span></div>
@@ -122,8 +122,8 @@ footer p{margin:0 0 6px}
     <div class="lane">
       <div class="lane-title">Технический контур</div>
       <ol class="flow">
-        <li>Релиз и тесты <span>закоммитить, запушить, синхронизировать и прогнать на сервере</span></li>
-        <li>Callback и ошибка /answers <span>убрать ошибку MAX API из логов и проверить кнопки</span></li>
+        <li>Релиз и тесты <span>сделано 31.12.2026: HEAD a4d1754, 58/19/30 на сервере</span></li>
+        <li>Callback и ошибка /answers <span>исправлено; кнопки проверены</span></li>
         <li>Production MAX <span>домен, HTTPS-сертификат, webhook, POST /subscriptions</span></li>
         <li>Smoke-тест в живом MAX <span>админ и клиент на реальных аккаунтах</span></li>
         <li>Эксплуатация <span>systemd/автозапуск, мониторинг, бэкапы, ротация логов</span></li>
@@ -148,27 +148,27 @@ footer p{margin:0 0 6px}
   <div class="phase">до всего остального · оценка: 1–2 часа</div>
   <ul class="checklist">
     <li>
-      <input type="checkbox" id="c01">
+      <input type="checkbox" id="c01" checked>
       <label for="c01">Закоммитить и запушить локальные изменения в GitHub
-        <span class="why">Рейтлимитер, запрет автоназначения админа, новые security-кейсы и индекс пока не в коммите. Без этого релиз нельзя воспроизвести после сбоя.</span>
+        <span class="why">Сделано 31.12.2026: коммиты <span class="mono">285ca80</span> и <span class="mono">a4d1754</span>, ветка <span class="mono">main</span> запушена в GitHub.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c02">
+      <input type="checkbox" id="c02" checked>
       <label for="c02">Синхронизировать на <span class="mono">home-sbba</span> актуальные файлы и тесты
-        <span class="why">Сейчас на сервере работает код с рейтлимитером и защитой админа, но новые кейсы <span class="mono">security-test.cjs</span> и индекс могут быть только локально. Тесты на сервере должны совпадать с репозиторием.</span>
+        <span class="why">Сделано: сервер на HEAD <span class="mono">a4d1754</span>, тесты и документация совпадают с репозиторием; конфиг вынесен в <span class="mono">/home/home/.config/delo54-maxbot.env</span>.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c03">
+      <input type="checkbox" id="c03" checked>
       <label for="c03">Прогнать на сервере <span class="mono">node selftest.cjs</span> и <span class="mono">node security-test.cjs</span>
-        <span class="why">Зафиксировать 58/58 и 19/19 до изменений. После правок webhook и /answers прогнать снова.</span>
+        <span class="why">На сервере: 58/58, 19/19 и независимый 30/30. После правок webhook и /answers прогнать снова.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c04">
+      <input type="checkbox" id="c04" checked>
       <label for="c04">Проверить, что процесс видит <span class="mono">ADMIN_USER_ID</span> и права файлов на месте
-        <span class="why">Админ задан вручную в автозапуске; без переменной админ-функции отключены. Каталог 750, данные и токен 600.</span>
+        <span class="why">Проверено: процесс видит <span class="mono">ADMIN_USER_ID</span> из конфига, каталог 750, данные/токен/конфиг 600.</span>
       </label>
     </li>
   </ul>
@@ -179,21 +179,21 @@ footer p{margin:0 0 6px}
   <div class="phase">критический путь · оценка: 1–3 рабочих дня</div>
   <ul class="checklist">
     <li class="blocker">
-      <input type="checkbox" id="c10">
+      <input type="checkbox" id="c10" checked>
       <label for="c10">Исправить тело ответа <span class="mono">POST /answers</span> в <span class="mono">handleCallback</span>
-        <span class="why">В <span class="mono">bot.log</span> повторяется <span class="mono">Invalid request. `message` or `notification` required</span>. Ошибка перехватывается, но перед запуском нужно убрать шум и убедиться, что нажатия кнопок подтверждаются корректно.</span>
+        <span class="why">Исправлено: тело <span class="mono">{ message: {} }</span>; в текущем <span class="mono">bot.log</span> ошибок <span class="mono">/answers</span> нет.</span>
       </label>
     </li>
     <li class="blocker">
       <input type="checkbox" id="c11">
       <label for="c11">Подготовить домен, HTTPS-сертификат и reverse proxy на 443
-        <span class="why">MAX требует HTTPS для production-вебхука; сертификат должен быть от доверенного центра, включая Минцифры. Без этого webhook не заработает.</span>
+        <span class="why">По аудиту 31.12.2026: 80/443 не слушаются, reverse proxy и certbot не установлены, домена в проекте нет, сервер в домашней сети. Нужен домен + 443 + доверенный сертификат (или VPS).</span>
       </label>
     </li>
     <li class="blocker">
       <input type="checkbox" id="c12">
       <label for="c12">Реализовать приём webhook и зарегистрировать его через <span class="mono">POST /subscriptions</span>
-        <span class="why">Long Polling в MAX оставлен для разработки и тестирования. Нужен HTTPS-эндпоинт, проверка доставки и защита от повторной обработки.</span>
+        <span class="why"><span class="mono">GET /subscriptions</span> пуст, бот работает на Long Polling. Нужен HTTPS-эндпоинт, проверка доставки и защита от повторной обработки.</span>
       </label>
     </li>
     <li>
@@ -218,7 +218,7 @@ footer p{margin:0 0 6px}
     <li class="blocker">
       <input type="checkbox" id="c20">
       <label for="c20">Подготовить и проверить оферту, политику обработки ПД и текст согласия
-        <span class="why">Бот собирает имя, контакт, ИНН и текст задачи. Без опубликованной политики и корректного согласия нельзя запускать публичный сбор ПД по 152-ФЗ; текст согласия и уведомление РКН проверить с юристом.</span>
+        <span class="why">По состоянию на 31.12.2026 документов в репозитории нет; согласие в боте — версия 1.0 и неполное; уведомление РКН по проекту не подавалось (проверить). Нужны оферта, политика, согласие и РКН; проверить с юристом.</span>
       </label>
     </li>
     <li>
@@ -230,13 +230,13 @@ footer p{margin:0 0 6px}
     <li>
       <input type="checkbox" id="c22">
       <label for="c22">Выбрать способ чеков на пилот: вручную в «Мой налог» или через партнёра
-        <span class="why">Публичного API «Мой налог» для самозанятого нет. На пилоте проще вручную; партнёрский сервис — когда появится поток или онлайн-оплата.</span>
+        <span class="why">Способ ещё не выбран. Публичного API «Мой налог» для самозанятого нет; на пилоте проще вручную, «Робочеки СМЗ»/партнёр — при потоке или онлайн-оплате.</span>
       </label>
     </li>
     <li>
       <input type="checkbox" id="c23">
       <label for="c23">Проверить модерацию и профиль бота в MAX
-        <span class="why">Название, описание, аватар, ссылки и статус публикации. Пользователь должен понимать, кому пишет и что получит.</span>
+        <span class="why">Профиль доступен: <span class="mono">GET /me</span> — 200, бот Delo54, username <span class="mono">se1000022161_bot</span>. Статус модерации подтвердить в кабинете MAX.</span>
       </label>
     </li>
   </ul>
@@ -286,31 +286,31 @@ footer p{margin:0 0 6px}
     <li>
       <input type="checkbox" id="c40">
       <label for="c40">Проверить автозапуск после перезагрузки сервера
-        <span class="why">Сейчас используется autostart-скрипт; убедиться, что cron/systemd реально поднимает процесс после reboot, а не только по расписанию.</span>
+        <span class="why">Автозапуск настроен (cron @reboot + autostart); контролируемый reboot-тест после обновления ещё не проводился. Сделать до платного трафика.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c41">
+      <input type="checkbox" id="c41" checked>
       <label for="c41">Запускать бота через systemd или <span class="mono">env -i</span> с минимальным окружением
-        <span class="why">Сейчас в процесс попадают SSH_* и переменные оболочки. Это не ломает бота, но лишняя поверхность; в окружении должны остаться только нужные переменные.</span>
+        <span class="why">Сделано: <span class="mono">/home/home/delo54-maxbot-autostart.sh</span> запускает через <span class="mono">/usr/bin/env -i</span>; SSH_* и переменные оболочки в процесс не попадают. systemd не используется.</span>
       </label>
     </li>
     <li>
       <input type="checkbox" id="c42">
       <label for="c42">Настроить мониторинг падения и ошибок
-        <span class="why">Уведомление в MAX/на почту, если процесс не запущен, не отвечает или в логе появились ошибки. Проверить алерт тестовым падением.</span>
+        <span class="why">Watchdog + notify проверены (тестовое уведомление доставлено). Не хватает внешнего мониторинга недоступности сервера/сети и алертов по ошибкам — см. раздел 7, r04.</span>
       </label>
     </li>
     <li>
-      <input type="checkbox" id="c43">
+      <input type="checkbox" id="c43" checked>
       <label for="c43">Настроить резервное копирование и проверить восстановление
-        <span class="why">Копировать <span class="mono">.max-state.json</span>, <span class="mono">заявки.jsonl</span>, <span class="mono">переписка.jsonl</span>, <span class="mono">аудит.jsonl</span> в защищённое место; токен не хранить в открытых копиях. Без проверки восстановления бэкап — иллюзия.</span>
+        <span class="why">Работает: ежедневный backup по cron, restore-check OK, каталог 700, архивы 600. Копия вне home-sbba — раздел 7, r04.</span>
       </label>
     </li>
     <li>
       <input type="checkbox" id="c44">
       <label for="c44">Настроить ротацию и защиту логов, SSH и firewall
-        <span class="why">Права каталога 750 и файлов 600 уже выставлены; закрыть лишние порты, ограничить SSH-доступ и не давать логам расти бесконечно.</span>
+        <span class="why">Logrotate работает; права 750/600 выставлены. Осталось: SSH с паролем, ufw выключен, fail2ban нет — см. раздел 7, r05.</span>
       </label>
     </li>
   </ul>
@@ -351,6 +351,145 @@ footer p{margin:0 0 6px}
       </label>
     </li>
   </ul>
+</section>
+
+<section>
+  <h2><span class="num">7</span>Развитие продукта: что добавить по итогам анализа конкурентов</h2>
+  <div class="phase">после пилота · приоритеты P0–P2 · срок: ____</div>
+  <p class="small muted">Сверено 31.12.2026. Смотрели BotHelp, TextBack, Salebot, Botmother, IntellectDialog, Watbot, Pyrus, Сбер Бизнес-помощник/GigaChat, Алису AI для бизнеса, «Жижи» и Robokassa. В разделах 2–6 и 12 уже учтены webhook/HTTPS, выбор чеков, ИИ-провайдер, второй администратор, UTM на лендинге, мониторинг/бэкапы и автоочистка; приём файлов перенесён сюда из раздела 12. Ниже — сводная проверка, перенесённые и недостающие пункты.</p>
+
+  <h3>P0 — до платного трафика</h3>
+  <ul class="checklist">
+    <li>
+      <input type="checkbox" id="r01">
+      <label for="r01">Онлайн-оплата: платёжная ссылка/QR и статус оплаты в заявке
+        <span class="why">В разделах 3 и 12 уже предусмотрены выбор способа чеков и автооплата; не хватает платёжной ссылки в боте и отметки «оплачено/не оплачено». Вариант — Robokassa/ЮKassa; чек самозанятого — вручную в «Мой налог» или через партнёра.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r02">
+      <label for="r02">Приём файлов от клиента: типы, размер, антивирус, хранение и доступ
+        <span class="why">Перенесено из раздела 12: бот обещает «пришлите исходные файлы», но сейчас принимает только текст. Ограничить типы и размер, проверить файлы, хранить с правами 600 и не отдавать другим клиентам.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r03">
+      <label for="r03">UTM/диплинки, источник заявки и аналитика по каналам
+        <span class="why">В разделе 6 уже запланированы UTM/Метрика на лендинге; в боте пока нет диплинков и фиксации источника. Сохранять источник в заявке и считать конверсию/стоимость заявки, чтобы отключать убыточные каналы.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r04">
+      <label for="r04">Внешний мониторинг и офсайт-копия бэкапов
+        <span class="why">Watchdog/notify и локальный backup с restore-check уже работают (раздел 5). Нужны внешняя проверка «бот/сервер жив» и копия данных вне home-sbba: при отказе текущего сервера локальные бэкапы недоступны.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r05">
+      <label for="r05">Поддерживаемая ОС, закрытие SSH и firewall
+        <span class="why">По аудиту 31.12.2026: Ubuntu 16.04 LTS (EOL), PasswordAuthentication включён, ufw выключен, fail2ban отсутствует. Перенести на поддерживаемую ОС/VPS и закрыть доступ до публичного трафика.</span>
+      </label>
+    </li>
+  </ul>
+
+  <h3>P1 — после первых клиентов</h3>
+  <ul class="checklist">
+    <li>
+      <input type="checkbox" id="r10">
+      <label for="r10">AI-помощник по FAQ на базе знаний и передача сложных вопросов оператору
+        <span class="why">Как у BotHelp/TextBack: ответы по материалам компании, история диалога и передача менеджеру. Перед подключением — раздел 3 и проверка 152-ФЗ; использовать российского провайдера.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r11">
+      <label for="r11">AI-квалификация и маршрутизация заявок
+        <span class="why">Как у Pyrus/TextBack: понимать тему обращения, определять срочность и направление, заполнять карточку и назначать ответственного. На пилоте может остаться ручная сортировка.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r12">
+      <label for="r12">AI-генерация черновиков КП, отчётов и презентаций, анализ исходных файлов
+        <span class="why">Как у Сбер Бизнес-помощника, Алисы AI и «Жижи»: черновик по брифу и файлам PDF/DOCX/PPTX. Только после маскировки ПД, фильтров и юридической проверки; провайдер — российский, данные не за границу.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r13">
+      <label for="r13">CRM, Google Sheets и API: карточка заявки и статус в привычной системе
+        <span class="why">Как у BotHelp/TextBack/Salebot: передача заявки в amoCRM, Битрикс24, таблицу или внешнюю систему через API. Нужна при нескольких администраторах и росте потока; на пилоте можно оставаться на JSONL.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r14">
+      <label for="r14">Напоминания клиенту и повторные касания
+        <span class="why">Не только ежедневный аудит администратору, но и клиенту: «заявка принята», «срок подходит», «нужны материалы». Не смешивать с рекламными рассылками.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r15">
+      <label for="r15">Рассылки, сегменты и импорт/экспорт клиентской базы
+        <span class="why">Как у BotHelp/TextBack/Salebot. Нужны для возврата клиентов и повторных продаж; отдельное согласие на рекламные сообщения, кнопка отказа и импорт базы без дублей.</span>
+      </label>
+    </li>
+  </ul>
+
+  <h3>P2 — при объёме</h3>
+  <ul class="checklist">
+    <li>
+      <input type="checkbox" id="r20">
+      <label for="r20">Веб-панель заявок, дашборд и единое окно чатов
+        <span class="why">Сейчас админ-меню в MAX. Панель со списком заявок, статусами, сроками и перепиской — как чат-центр у BotHelp/TextBack. Второй администратор уже есть в разделе 12.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r21">
+      <label for="r21">Визуальный конструктор, шаблоны сценариев и A/B-тесты
+        <span class="why">Сейчас сценарии меняются только через код. Конструктор, шаблоны и A/B нужны, если появится команда и частые изменения воронки; для ниши услуг это не первый приоритет.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r22">
+      <label for="r22">Онлайн-запись и календарь
+        <span class="why">Как у BotHelp/Google Calendar. Для проектных услуг с длительным сроком не приоритет; вернуться, если появятся консультации или приём по времени.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r23">
+      <label for="r23">Мультиканальность: MAX + Telegram + VK
+        <span class="why">Как у BotHelp/TextBack/Salebot. Запускать только при подтверждённом спросе: один сценарий — несколько каналов, единая история заявок.</span>
+      </label>
+    </li>
+    <li>
+      <input type="checkbox" id="r24">
+      <label for="r24">Мини-лендинг, виджет на сайте и QR-точки входа
+        <span class="why">Лендинг уже есть в разделе 6; мини-лендинг и виджет как у BotHelp дают дополнительные точки входа с рекламы и сайта. Не приоритет до первых клиентов.</span>
+      </label>
+    </li>
+  </ul>
+
+  <h3>Проверка существующего плана</h3>
+  <table>
+    <thead><tr><th>Пункт из анализа</th><th>Где уже отражено в плане</th><th>Решение</th></tr></thead>
+    <tbody>
+      <tr><td>Production webhook/HTTPS, домен, сертификат</td><td>Раздел 2</td><td>Не дублировать</td></tr>
+      <tr><td>Приём файлов от клиента</td><td>Было в разделе 12</td><td>Перенесено в P0, пункт r02</td></tr>
+      <tr><td>Выбор чеков и авточеки через партнёра</td><td>Раздел 3 (c22), раздел 12</td><td>Остаётся; онлайн-оплата — r01</td></tr>
+      <tr><td>ИИ-провайдер и договор по передаче данных</td><td>Раздел 12, развилки</td><td>Остаётся; сценарии — r10–r12</td></tr>
+      <tr><td>Второй администратор / <span class="mono">ADMIN_USER_IDS</span></td><td>Раздел 12, развилки</td><td>Остаётся; дашборд — r20</td></tr>
+      <tr><td>UTM/Метрика на лендинге</td><td>Раздел 6 (c51)</td><td>Остаётся; диплинки и источник в боте — r03</td></tr>
+      <tr><td>Мониторинг, бэкапы, ротация логов, SSH/firewall</td><td>Раздел 5</td><td>Частично; внешний мониторинг и офсайт — r04, ОС/SSH — r05</td></tr>
+      <tr><td>Автоочистка, JSONL → БД, SEO/контент</td><td>Раздел 12</td><td>Остаётся</td></tr>
+      <tr><td>Лендинг, реклама, первые клиенты, ответственный</td><td>Раздел 6</td><td>Остаётся</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Сознательно не копируем в MVP</h3>
+  <ul class="plain">
+    <li>Программа лояльности, квизы, вебинары, курсы и конструктор сайтов — не профиль «Дела 54».</li>
+    <li>HR, налоги, банковские платежи и анализ рынка «внутри банка» — не заменяем СберБизнес и банк.</li>
+    <li>Полноценный AI чат-центр, массовые рассылки и импорт больших баз — только при подтверждённом спросе (P1/P2).</li>
+  </ul>
+
+  <p class="small muted">Основа анализа: <a href="https://bothelp.io/ru/max">BotHelp</a>, <a href="https://textback.ru/chat-boty-v-max/">TextBack</a>, <a href="https://salebot.pro/max_bot">Salebot</a>, <a href="https://botmother.ru/max">Botmother</a>, <a href="https://intellectdialog.com/">IntellectDialog</a>, <a href="https://www.tadviser.ru/index.php/%D0%9F%D1%80%D0%BE%D0%B4%D1%83%D0%BA%D1%82:Pyrus_%D0%9F%D0%BB%D0%B0%D1%82%D1%84%D0%BE%D1%80%D0%BC%D0%B0_%D0%B4%D0%BB%D1%8F_%D0%BE%D1%80%D0%B3%D0%B0%D0%BD%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D0%B8_%D1%80%D0%B0%D0%B1%D0%BE%D1%87%D0%B8%D1%85_%D0%BF%D1%80%D0%BE%D1%86%D0%B5%D1%81%D1%81%D0%BE%D0%B2">Pyrus</a>, <a href="https://sberbusiness.live/publications/biznes-pomoshchnik">Сбер Бизнес-помощник</a>, <a href="https://360.yandex.ru/business/alice-business/">Алиса AI для бизнеса</a>, <a href="https://www.tadviser.ru/index.php/%D0%9F%D1%80%D0%BE%D0%B4%D1%83%D0%BA%D1%82:%D0%9C%D0%BE%D0%BD%D1%81%D1%82%D1%8017:_%D0%96%D0%B8%D0%B6%D0%B8_%D0%98%D0%98-%D0%B0%D0%B3%D0%B5%D0%BD%D1%82">«Жижи»</a>, <a href="https://robokassa.com/blog/articles/boty-dlya-messendzhera-max/">Robokassa</a>.</p>
 </section>
 
 <section>
@@ -452,12 +591,12 @@ footer p{margin:0 0 6px}
 
 <section>
   <h2>После пилота: что можно не делать до первых клиентов</h2>
+  <p class="small muted">Приоритеты уточнены в разделе 7: приём файлов от клиента перенесён в P0, остальные пункты ниже — действительно отложенные.</p>
   <div class="two-col">
     <div class="card">
       <h3>Отложить до спроса</h3>
       <ul class="plain">
-        <li>Подключение ИИ-провайдера и договор по передаче данных</li>
-        <li>Приём файлов от клиента: типы, размер, антивирус, хранение</li>
+        <li>Подключение ИИ-провайдера и договор по передаче данных (сценарии — раздел 7)</li>
         <li>Автооплата и автоматические чеки через партнёра</li>
         <li>Второй администратор и список <span class="mono">ADMIN_USER_IDS</span></li>
       </ul>
@@ -475,8 +614,8 @@ footer p{margin:0 0 6px}
 </main>
 
 <footer>
-  <p><strong>Проверено 29.12.2026:</strong> текущий код работает на <span class="mono">home-sbba</span>; локально <span class="mono">selftest.cjs</span> — 58/58, <span class="mono">security-test.cjs</span> — 19/19; администратор задан вручную в <span class="mono">/home/home/delo54-maxbot-autostart.sh</span>; каталог — 750, данные и токен — 600.</p>
-  <p><strong>Перепроверить перед тратой денег:</strong> актуальные требования MAX к webhook и сертификатам, стоимость юридической проверки, домена и сервера, ставки рекламных кабинетов, а также актуальность тестов после каждого изменения кода.</p>
+  <p><strong>Проверено 31.12.2026:</strong> код работает на <span class="mono">home-sbba</span>, HEAD <span class="mono">a4d1754</span>; локально и на сервере: <span class="mono">selftest.cjs</span> — 58/58, <span class="mono">security-test.cjs</span> — 19/19, <span class="mono">security-test-independent.cjs</span> — 30/30; <span class="mono">ADMIN_USER_ID</span> в <span class="mono">/home/home/.config/delo54-maxbot.env</span>, процесс его видит; каталог — 750, данные, токен и конфиг — 600. Watchdog, backup с restore-check и тестовое уведомление проверены.</p>
+  <p><strong>Перепроверить перед тратой денег:</strong> актуальные требования MAX к webhook и сертификатам, стоимость юридической проверки, домена и сервера, ставки рекламных кабинетов, актуальность анализа конкурентов и раздел 7, а также тесты после каждого изменения кода.</p>
   <p>Отметки в чекбоксах не сохраняются в предпросмотре и не используют localStorage — файл рассчитан на печать или сохранение в PDF.</p>
 </footer>
 </div>
